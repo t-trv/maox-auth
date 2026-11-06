@@ -1,0 +1,64 @@
+from datetime import datetime
+from uuid import UUID
+
+from pydantic import BaseModel, EmailStr, Field
+
+from ...core.config import settings
+from ...core.schemas import Out
+
+
+class SignupIn(BaseModel):
+    app_code: str = settings.core_app_code
+    email: EmailStr
+    password: str = Field(min_length=8, max_length=200)
+    name: str = ""
+    org: str = ""  # chỉ cho maox_core: tên tổ chức (tenant)
+
+
+class LoginIn(BaseModel):
+    app_code: str = settings.core_app_code
+    login: str = Field(min_length=1, max_length=320)  # email hoặc username
+    password: str
+
+
+class RefreshIn(BaseModel):
+    refresh_token: str = Field(max_length=200)
+
+
+class LogoutIn(BaseModel):
+    refresh_token: str | None = Field(default=None, max_length=200)
+
+
+class PasswordIn(BaseModel):
+    old_password: str
+    new_password: str = Field(min_length=8, max_length=200)
+
+
+class SignupOut(Out):
+    user_id: UUID
+    tenant_entity_id: UUID | None = None
+
+
+class TokenOut(Out):
+    access_token: str
+    token_type: str = "bearer"
+    expires_in: int
+    refresh_token: str
+    must_change_password: bool = False
+
+
+class TenantBrief(Out):
+    id: UUID
+    name: str
+
+
+class MeOut(Out):
+    id: UUID
+    email: str | None = None
+    username: str | None = None
+    name: str
+    status: str
+    must_change_password: bool
+    created_at: datetime
+    app_code: str
+    tenants: list[TenantBrief] | None = None  # chỉ tài khoản Core

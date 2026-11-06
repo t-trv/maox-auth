@@ -1,0 +1,112 @@
+"""Quản trị app trong Core: dogfooding, cô lập giữa tenant, tài nguyên/quyền/vai trò/API key."""
+from conftest import login, signup
+
+
+def other_owner(client):
+    email, _ = signup(client, org="Other")
+    return login(client, email)
+
+
+def test_create_app_bootstraps_defaults(client, owner, make_app):
+    code = make_app()
+    types = {t["code"] for t in client.get(f"/api/v1/apps/{code}/types", headers=owner).json()}
+    roles = {r["code"]: r for r in client.get(f"/api/v1/apps/{code}/roles", headers=owner).json()}
+    assert types == {"space", "user"} and set(roles) == {"admin", "operator", "viewer"}
+    assert "space:view" in roles["viewer"]["permissions"] and "space:delete" not in roles["operator"]["permissions"]
+    assert code in {a["code"] for a in client.get("/api/v1/apps", headers=owner).json()}
+    assert client.post("/api/v1/apps", headers=owner, json={"code": code, "name": "x"}).status_code == 409
+
+
+def test_apps_isolated_between_tenants(client, owner, make_app):
+    code = make_app()
+    other = other_owner(client)
+    assert code not in {a["code"] for a in client.get("/api/v1/apps", headers=other).json()}
+    for path in ("types", "roles", "users", "keys", "audit"):
+        assert client.get(f"/api/v1/apps/{code}/{path}", headers=other).status_code == 404
+    assert client.patch(f"/api/v1/apps/{code}", headers=other, json={"name": "hack"}).status_code == 404
+
+
+def test_app_user_cannot_use_admin_api(client, make_app):
+    code = make_app()
+    email, _ = signup(client, code)
+    h = login(client, email, code)
+    assert client.get("/api/v1/apps", headers=h).status_code == 403
+
+
+def test_share_app_manager_role_via_core(client, owner, make_app):
+    """Cấp app_manager trên entity app cho người khác: họ xem/cấu hình được app đó, nhưng không tạo app."""
+    code = make_app()
+    email, out = signup(client, org="Tmp")
+    mgr = login(client, email)
+    assert client.get(f"/api/v1/apps/{code}", headers=mgr).status_code == 404
+    import psycopg
+    from app.core.config import settings
+    with psycopg.connect(settings.database_url) as c:
+        c.execute("""INSERT INTO role_assignments (app_id, user_id, role_id, entity_id)
+                     SELECT e.app_id, %s, r.id, e.id FROM apps a JOIN entities e ON e.id = a.core_entity_id
+                     JOIN roles r ON r.app_id = e.app_id AND r.code = 'app_manager' WHERE a.code = %s""", (out["user_id"], code))
+    assert client.get(f"/api/v1/apps/{code}", headers=mgr).status_code == 200
+    assert client.patch(f"/api/v1/apps/{code}", headers=mgr, json={"name": "renamed"}).json()["name"] == "renamed"
+    assert client.post(f"/api/v1/apps/{code}/keys", headers=mgr, json={"name": "k"}).status_code == 201
+    assert client.get("/api/v1/apps", headers=mgr).json()[0]["code"] == code
+
+
+def test_custom_type_permission_role(client, owner, make_app):
+    code = make_app()
+    base = f"/api/v1/apps/{code}"
+    r = client.post(f"{base}/types", headers=owner,
+                    json={"code": "camera", "name": "Camera", "allowed_parent_types": ["space"],
+                          "attr_schema": [{"key": "ip", "label": "IP", "type": "text"}]})
+    assert r.status_code == 201 and client.post(f"{base}/types", headers=owner, json={"code": "camera", "name": "x"}).status_code == 409
+    assert client.post(f"{base}/permissions", headers=owner, json={"type_code": "camera", "action": "view", "name": "Xem camera"}).status_code == 201
+    admin = next(r for r in client.get(f"{base}/roles", headers=owner).json() if r["code"] == "admin")
+    assert "camera:view" in admin["permissions"]  # admin tự có quyền mới
+    r = client.post(f"{base}/roles", headers=owner, json={"code": "cam_viewer", "name": "Xem cam", "permissions": ["camera:view"]})
+    assert r.json()["permissions"] == ["camera:view"]
+    assert client.post(f"{base}/roles", headers=owner, json={"code": "bad", "name": "x", "permissions": ["nope:x"]}).status_code == 422
+    assert client.put(f"{base}/roles/cam_viewer/permissions", headers=owner, json={"permissions": []}).json()["permissions"] == []
+    assert client.put(f"{base}/roles/admin/permissions", headers=owner, json={"permissions": []}).status_code == 409
+    assert client.delete(f"{base}/roles/admin", headers=owner).status_code == 409
+    assert client.delete(f"{base}/roles/cam_viewer", headers=owner).status_code == 204
+    assert client.delete(f"{base}/types/space", headers=owner).status_code == 409
+
+
+def test_api_key_lifecycle(client, owner, make_app):
+    code = make_app()
+    k = client.post(f"/api/v1/apps/{code}/keys", headers=owner, json={"name": "svc"}).json()
+    h = {"Authorization": f"Bearer {k['key']}"}
+    assert client.get("/api/v1/service/whoami", headers=h).json()["app_code"] == code
+    listed = client.get(f"/api/v1/apps/{code}/keys", headers=owner).json()
+    assert "key" not in listed[0] and listed[0]["last_used_at"]
+    assert client.delete(f"/api/v1/apps/{code}/keys/{k['id']}", headers=owner).status_code == 204
+    assert client.get("/api/v1/service/whoami", headers=h).status_code == 401
+    assert client.get("/api/v1/service/whoami", headers={"Authorization": "Bearer mx_live_nope"}).status_code == 401
+
+
+def test_pause_and_delete_app(client, owner, make_app):
+    code = make_app()
+    email, _ = signup(client, code)
+    client.patch(f"/api/v1/apps/{code}", headers=owner, json={"status": "paused"})
+    assert client.post("/api/v1/auth/login", json={"app_code": code, "login": email, "password": "password123"}).status_code == 403
+    assert client.delete(f"/api/v1/apps/{code}", headers=owner).status_code == 204
+    assert client.post("/api/v1/auth/login", json={"app_code": code, "login": email, "password": "password123"}).status_code == 401
+    assert code not in {a["code"] for a in client.get("/api/v1/apps", headers=owner).json()}
+
+
+def test_lock_user_kills_sessions_and_audit(client, owner, make_app):
+    code = make_app()
+    email, out = signup(client, code)
+    h = login(client, email, code)
+    client.patch(f"/api/v1/apps/{code}/users/{out['user_id']}", headers=owner, json={"status": "locked"})
+    assert client.get("/api/v1/me", headers=h).status_code == 401
+    assert "user.update" in {a["action"] for a in client.get(f"/api/v1/apps/{code}/audit", headers=owner).json()}
+
+
+def test_policy_validation(client, owner, make_app):
+    code = make_app()
+    p = f"/api/v1/apps/{code}/policies"
+    assert client.post(p, headers=owner, json={"name": "x", "effect": "deny", "condition": {"all": [], "any": []}}).status_code == 422
+    assert client.post(p, headers=owner, json={"name": "x", "effect": "deny", "permissions": ["nope:x"]}).status_code == 422
+    made = client.post(p, headers=owner, json={"name": "x", "effect": "deny", "permissions": ["space:view"]}).json()
+    assert client.patch(f"{p}/{made['id']}", headers=owner, json={"enabled": False}).json()["enabled"] is False
+    assert client.delete(f"{p}/{made['id']}", headers=owner).status_code == 204

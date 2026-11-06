@@ -1,0 +1,78 @@
+/* Tiêu chuẩn giao diện Maox — nơi DUY NHẤT quy định màu, chữ, bo góc, khoảng cách, bóng, kích thước.
+   Muốn đổi phong cách: chỉ sửa file này. globals.css chỉ được dùng biến, không viết số/mã màu riêng.
+   Phong cách: sạch, tối giản. Nền xám nhạt, thẻ trắng bo lớn, không viền; nhấn bằng đen than. */
+
+:root {
+  /* màu nền */
+  --ground: #f0f1f3;       /* nền trang */
+  --surface: #ffffff;      /* thẻ, panel, thanh điều hướng */
+  --soft: #e6e8eb;         /* nền nút icon, pill trung tính, hover */
+  --line: #eceef0;         /* đường kẻ mảnh trong thẻ */
+
+  /* chữ */
+  --ink: #17181a;
+  --muted: #7d8187;
+  --on-ink: #ffffff;       /* chữ trên nền đen */
+
+  /* trạng thái */
+  --green: #15803d;  --green-bg: #dff3e6;
+  --amber: #92400e;  --amber-bg: #fbeccb;
+  --red: #c0262d;    --red-bg: #fbe3e3;
+
+  /* lớp phủ */
+  --scrim: rgba(23, 24, 26, 0.4);
+
+  /* chữ */
+  --font-body: "Be Vietnam Pro", sans-serif;
+  --font-display: "Lexend", "Be Vietnam Pro", sans-serif;
+  --text-xs: 12px;
+  --text-sm: 14px;
+  --text-md: 16px;
+  --text-lg: 18px;
+  --text-xl: 24px;
+  --text-2xl: 28px;
+
+  /* bo góc */
+  --radius-lg: 28px;       /* thẻ lớn, panel */
+  --radius: 24px;          /* thẻ thường, dòng danh sách */
+  --radius-sm: 16px;       /* ô nhập, menu */
+  --radius-pill: 999px;    /* nút, pill, nút tròn */
+
+  /* khoảng cách */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 20px;
+  --space-6: 24px;
+  --space-8: 32px;
+  --space-10: 40px;
+
+  /* kích thước điều khiển */
+  --control-h: 44px;       /* nút, ô nhập */
+  --icon-btn: 40px;        /* nút icon tròn */
+  --sidebar-w: 248px;
+  --page-w: 960px;
+  --drawer-w: 420px;
+  --tabbar-h: 56px;        /* thanh điều hướng dưới (mobile) */
+  --topbar-h: 56px;        /* thanh trên (mobile) */
+
+  /* bóng */
+  --shadow-pop: 0 8px 28px rgba(23, 24, 26, 0.1);   /* dropdown, menu */
+  --shadow-panel: -8px 0 28px rgba(23, 24, 26, 0.08);
+
+  /* điểm gãy (tham chiếu; media query phải ghi số trực tiếp) */
+  /* 899px: sidebar → thanh dưới · 639px: bảng → thẻ */
+
+  /* chuyển động */
+  --ease: cubic-bezier(0.22, 1, 0.36, 1);
+  --dur-fast: 0.15s;       /* đổi trạng thái nhỏ */
+  --dur: 0.25s;            /* hiện/ẩn, trượt */
+
+  /* lớp xếp chồng */
+  --z-sidebar: 20;
+  --z-tabbar: 30;
+  --z-dropdown: 46;
+  --z-drawer: 50;
+  --z-toast: 60;
+}

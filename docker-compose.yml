@@ -1,0 +1,53 @@
+services:
+  postgres:
+    image: postgres:16-alpine
+    container_name: maox_auth_pg
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: maox
+      POSTGRES_USER: maox
+      POSTGRES_PASSWORD: maox
+    ports:
+      - "5436:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U maox -d maox"]
+      interval: 3s
+      retries: 20
+
+  api:
+    build: ./api
+    container_name: maox_auth_api
+    restart: unless-stopped
+    environment:
+      DATABASE_URL: postgresql://maox:maox@postgres:5432/maox
+    volumes:
+      - keys:/keys
+    depends_on:
+      postgres:
+        condition: service_healthy
+    ports:
+      - "8010:8010"
+
+  web-core:
+    build: ./web
+    container_name: maox_auth_web_core
+    restart: unless-stopped
+    depends_on: [api]
+    ports:
+      - "5180:3000"
+
+
+  docs:
+    image: nginx:1.27-alpine
+    container_name: maox_auth_docs
+    ports:
+      - "3030:80"
+    volumes:
+      - ./.docs:/usr/share/nginx/html:ro
+    restart: unless-stopped
+
+volumes:
+  pgdata:
+  keys:

@@ -1,0 +1,22 @@
+{
+  "name": "maox-web",
+  "private": true,
+  "scripts": {
+    "dev": "SESSION_NAME=maox_core next dev -p 5180",
+    "build": "next build",
+    "start": "SESSION_NAME=maox_core next start -p 5180",
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "next": "^15.5.0",
+    "react": "^19.1.0",
+    "react-dom": "^19.1.0",
+    "lucide-react": "^0.468.0"
+  },
+  "devDependencies": {
+    "@types/node": "^22.0.0",
+    "@types/react": "^19.1.0",
+    "@types/react-dom": "^19.1.0",
+    "typescript": "~5.9.0"
+  }
+}

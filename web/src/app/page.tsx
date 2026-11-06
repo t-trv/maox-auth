@@ -1,0 +1,6 @@
+import { redirect } from 'next/navigation'
+import { HOME_PATH } from '@/config'
+
+export default function Page() {
+  redirect(HOME_PATH)
+}
