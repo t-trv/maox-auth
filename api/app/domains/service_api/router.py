@@ -7,19 +7,20 @@ from fastapi import APIRouter, Depends
 
 from ...core.auth import require_app_key
 from ...core.db import Db
+from ..access import explorer
+from ..access.schemas import AccessibleIn, AccessibleOut, AccessOut, BatchIn, BatchOut, CheckIn, CheckOut, VisibleIn, VisibleOut
 from ..entities import service as entities
 from ..entities.schemas import EntityOut, EntityPatch
 from ..manifest import service as manifest
 from ..manifest.schemas import ManifestIn, ManifestOut
 from ..members import service as members
-from ..members.schemas import MemberAddedOut, MemberIn, MemberOut
+from ..members.schemas import MemberAddedOut, MemberIn, MemberOut, MemberPatch
 from ..rbac import service as rbac
 from ..rbac.schemas import RoleOut, TypeOut
 from ..users import service as users
 from ..users.schemas import UserIn, UserOut, UserPatch
 from . import service
-from .schemas import (AccessibleIn, AccessibleOut, BatchIn, BatchOut, CheckIn, CheckOut, ServiceEntityIn, SessionActiveOut,
-                      SessionCheckIn, WhoamiOut)
+from .schemas import ServiceEntityIn, SessionActiveOut, SessionCheckIn, WhoamiOut
 
 router = APIRouter(prefix="/api/v1/service")
 Key = Annotated[dict, Depends(require_app_key)]
@@ -78,6 +79,12 @@ def create_entity(body: ServiceEntityIn, key: Key, db: Db):
     return out
 
 
+@router.post("/entities/visible", response_model=VisibleOut)
+def visible_entities(body: VisibleIn, key: Key, db: Db):
+    """Cây tài nguyên người dùng xem được, kèm cờ quyền: dữ liệu cho màn trình quản lý."""
+    return explorer.visible_entities(db, key["id"], body)
+
+
 @router.get("/entities/{entity_id}", response_model=EntityOut)
 def get_entity(entity_id: UUID, key: Key, db: Db):
     return entities.get_entity(db, key["id"], entity_id)
@@ -106,6 +113,18 @@ def add_member(entity_id: UUID, body: MemberIn, key: Key, db: Db):
     out = members.add_member(db, key["id"], entity_id, body)
     db.commit()
     return out
+
+
+@router.get("/entities/{entity_id}/access", response_model=list[AccessOut])
+def list_access(entity_id: UUID, key: Key, db: Db):
+    """Ai có quyền trên tài nguyên: gán trực tiếp, kế thừa từ tổ tiên, lời mời đang chờ."""
+    return explorer.list_access(db, key["id"], entity_id)
+
+
+@router.patch("/entities/{entity_id}/members/{member_id}", status_code=204)
+def change_member_role(entity_id: UUID, member_id: UUID, body: MemberPatch, key: Key, db: Db):
+    members.change_role(db, key["id"], entity_id, member_id, body)
+    db.commit()
 
 
 @router.delete("/entities/{entity_id}/members/{member_id}", status_code=204)

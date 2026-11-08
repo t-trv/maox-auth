@@ -3,6 +3,9 @@ import { formatDateTime } from '@/utils'
 import { serverApi } from '@/server'
 import type { AuditLog } from '@/types'
 
+const LABELS: Record<string, string> = { name: 'Tên', type: 'Loại', role: 'Vai trò', role_code: 'Vai trò', email: 'Email', code: 'Mã' }
+const detail = (a: unknown) => typeof a === 'object' && a ? Object.entries(a as Record<string, unknown>).filter(([k, v]) => k !== 'source' && v !== null && v !== '').map(([k, v]) => `${LABELS[k] ?? k}: ${typeof v === 'object' ? JSON.stringify(v) : v}`).join(' · ') : String(a ?? '')
+
 export async function AuditTab({ code }: { code: string }) {
   const logs = await serverApi<AuditLog[]>(`/apps/${code}/audit`)
   return (
@@ -16,7 +19,7 @@ export async function AuditTab({ code }: { code: string }) {
               <td data-label="Thời gian" className="nowrap">{formatDateTime(l.created_at)}</td>
               <td data-label="Người thực hiện">{l.actor ?? 'hệ thống'}</td>
               <td data-label="Hành động" className="mono">{l.action}</td>
-              <td data-label="Chi tiết" className="mono small break">{l.after ? JSON.stringify(l.after) : ''}</td>
+              <td data-label="Chi tiết" className="small break">{detail(l.after)}</td>
             </tr>
           ))}
         </tbody>

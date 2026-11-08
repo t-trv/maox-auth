@@ -35,6 +35,7 @@ class PermIn(BaseModel):
     type_code: str
     action: str = Field(pattern=CODE, max_length=64)
     name: str = Field(min_length=1, max_length=200)
+    description: str | None = Field(default=None, max_length=1000)
 
 
 class RoleIn(BaseModel):
@@ -98,6 +99,7 @@ class TypeOut(Out):
 class PermOut(Out):
     code: str
     name: str
+    description: str | None = None
     source: str
 
 

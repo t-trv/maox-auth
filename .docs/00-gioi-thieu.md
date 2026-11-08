@@ -1,52 +1,43 @@
-# Giới thiệu
+# Tổng quan
 
-## Maox là gì
+- **maox-auth** là service phục vụ phân quyền, dùng chung cho nhiều ứng dụng. Nó giữ phần chung: tài khoản, cây tài nguyên, vai trò, quyền, chính sách.
+- **maox-demo** là một ứng dụng dùng service này để phân quyền. Nó có nghiệp vụ cơ bản là quản lý tài nguyên, để thử tích hợp xác thực và phân quyền với maox-auth.
 
-Maox Auth là dịch vụ xác thực và phân quyền tập trung. Hệ thống gồm hai phần mã nguồn, và các ứng dụng khách được phát triển ở dự án riêng:
+Ký hiệu trạng thái dùng trong mọi trang:
 
-| Thành phần | Vai trò | Thư mục |
-|---|---|---|
-| **API** | Quản lý tài khoản, phiên đăng nhập, vai trò, quyền, cây tài nguyên và nhật ký cho nhiều ứng dụng. Cung cấp API cho ứng dụng khách. | `api/` |
-| **Web Core** | Trang quản trị: tạo ứng dụng, xem quyền và vai trò, quản lý người dùng, chính sách, API key. | `web/` |
+| Ký hiệu | Ý nghĩa |
+|---|---|
+| ✅ | Đã có trong code |
+| 🟡 | Đã chốt hướng, chưa code |
+| ⚪ | Đề xuất, cần thảo luận |
 
-Maox Auth không chứa nghiệp vụ của ứng dụng khách; ứng dụng khách nằm ngoài repo này. Ứng dụng khách giữ dữ liệu nghiệp vụ trong cơ sở dữ liệu riêng và chỉ hỏi Maox Auth hai câu: *người dùng này là ai* và *họ được phép làm gì*.
+## Có hai giao diện
 
-## Các đặc điểm chính
+| | Cổng | Dành cho | Tài liệu |
+|---|---|---|---|
+| **Web Core** (`web/`) | 5180 | Chủ ứng dụng: tạo app, khai báo loại tài nguyên, quyền, vai trò, xem người dùng | [02-core-web](02-core-web/README.md) |
+| **maox-demo** (`maox-auth-demo/`) | 5190 | Người dùng cuối của một app: đăng nhập bằng app code, tạo tài nguyên dạng thư mục lồng nhau, mời người khác | [03-demo](03-demo/README.md) |
 
-- **Đa ứng dụng (multi-app)**: mỗi ứng dụng có người dùng, vai trò, quyền và tài nguyên tách biệt hoàn toàn.
-- **Ba lớp phân quyền**: vai trò (RBAC), cây tài nguyên có kế thừa (ReBAC) và chính sách theo ngữ cảnh (ABAC-lite). Xem [Mô hình phân quyền](02-mo-hinh-phan-quyen.md).
-- **Khai báo bằng manifest**: ứng dụng khách gửi một tệp mô tả loại tài nguyên, quyền và vai trò; Maox Auth tự thiết lập. Xem [Tích hợp ứng dụng khách](03-tich-hop.md).
-- **Tự quản trị**: trang quản trị Core thực chất là một ứng dụng tên `maox_core`, được phân quyền bằng chính hệ thống này (dogfooding).
+Ứng dụng thật có nghiệp vụ riêng (DB riêng, backend riêng) thì dùng thêm [Service API](04-tich-hop/service-api.md) với API key. maox-demo không cần phần này.
 
-## Quy trình tích hợp
+## Cách dùng
 
-Một ứng dụng mới đi qua năm bước:
+1. Vào Web Core, tạo tài khoản, tạo app và các loại tài nguyên (resource type). Lấy **app code**.
+2. Vào maox-demo, đăng nhập bằng app code.
+3. Tạo tài nguyên theo các loại đã khai báo, hiển thị dạng thư mục: một space chứa space con, space con chứa tiếp, cứ lồng nhau.
+4. Mời người khác bằng email và chọn vai trò. Người được mời chỉ thấy và làm được những gì được cấp.
+
+## Cây tài liệu
 
 ```
-1. Tạo tài khoản trên Core          → trở thành chủ tổ chức
-2. Tạo ứng dụng trên Core           → nhận mã ứng dụng (app code) và API key
-3. Cấu hình vào ứng dụng khách      → mã ứng dụng và API key đưa vào .env của ứng dụng khách
-4. Chạy ứng dụng khách              → tự gửi manifest lên Maox Auth
-5. Maox Auth thiết lập              → loại tài nguyên, quyền, vai trò của ứng dụng
+.docs/
+├── 00-gioi-thieu.md          file này
+├── 01-khai-niem.md           loại tài nguyên, tài nguyên, quyền, vai trò, chính sách, cách tính quyền
+├── 02-core-web/              Web Core, từng màn hình
+├── 03-demo/                  maox-demo, từng màn hình
+├── 04-tich-hop/              API cho ứng dụng: /my (người dùng), /service (backend khách)
+├── 05-ky-thuat/              kiến trúc, cơ sở dữ liệu, giao diện, chạy thử
+└── 99-cau-hoi-mo.md          các điểm chưa chốt
 ```
 
-Sau bước 5, ứng dụng khách tạo tài nguyên (ví dụ cửa hàng) qua service API, và hỏi Maox Auth để kiểm tra quyền ở mỗi thao tác. Hướng dẫn từng bước ở [Bắt đầu nhanh](01-bat-dau-nhanh.md).
-
-## Vai trò của từng thành phần
-
-| | Maox Auth | Ứng dụng khách |
-|---|---|---|
-| Tài khoản, phiên, JWT | Cấp và quản lý | Chỉ xác minh token bằng JWKS |
-| Loại tài nguyên, quyền, vai trò | Lưu và áp dụng | Khai báo trong manifest |
-| Cây tài nguyên (id, loại, cha, tên) | Lưu | Tạo, sửa, xoá qua service API |
-| Gán vai trò cho người dùng | Lưu và kiểm tra | Gọi API để gán |
-| Dữ liệu nghiệp vụ (sản phẩm, giá, đơn hàng…) | Không biết | Lưu trong DB riêng, tham chiếu bằng `entity_id` |
-
-## Mục lục tài liệu
-
-1. [Bắt đầu nhanh](01-bat-dau-nhanh.md): chạy Maox Auth và tạo ứng dụng đầu tiên.
-2. [Mô hình phân quyền](02-mo-hinh-phan-quyen.md): khái niệm và cách tính quyền.
-3. [Tích hợp ứng dụng khách](03-tich-hop.md): manifest, service API, luồng xác thực.
-4. [Kiến trúc và triển khai](04-kien-truc.md): mã nguồn, dịch vụ, cấu hình.
-5. [Giao diện](05-giao-dien.md): quy chuẩn UI/UX.
-6. [Cơ sở dữ liệu](06-co-so-du-lieu.md): lược đồ và hàm SQL.
+Đọc theo thứ tự: [Khái niệm](01-khai-niem.md) → [Web Core](02-core-web/README.md) → [maox-demo](03-demo/README.md) → [Tích hợp](04-tich-hop/api-my.md) → [Câu hỏi mở](99-cau-hoi-mo.md).

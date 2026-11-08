@@ -1,6 +1,6 @@
 # Cơ sở dữ liệu
 
-Lược đồ PostgreSQL của Maox Auth gồm **13 bảng** và **3 hàm SQL**. Nguồn duy nhất là [api/db/schema.sql](../api/db/schema.sql); trang này nhúng nguyên văn file đó. Khái niệm được giải thích ở [Mô hình phân quyền](02-mo-hinh-phan-quyen.md).
+Lược đồ PostgreSQL của Maox Auth gồm **13 bảng** và **3 hàm SQL**. Lược đồ nằm trong các file migration ở [api/db/migrations/](../../api/db/migrations/); trang này nhúng nguyên văn bản đầu tiên (`0001_init.sql`). Khái niệm được giải thích ở [Mô hình phân quyền](../01-khai-niem.md).
 
 ## Các nhóm bảng
 
@@ -18,7 +18,7 @@ Lược đồ PostgreSQL của Maox Auth gồm **13 bảng** và **3 hàm SQL**.
 - Mọi bảng của một app có cột `app_id`. Các khoá ngoại phức hợp `(app_id, id)` ở `entities`, `role_assignments`, `policies`, `invitations` chặn gán nhầm người dùng, vai trò hay tài nguyên giữa hai app.
 - Trạng thái và nguồn dùng `text` kèm `CHECK`, không dùng kiểu enum, để thêm giá trị mới không cần `ALTER TYPE`.
 - Hàm SQL chỉ tính phần **vai trò và cây tài nguyên**. Chính sách được đánh giá ở `api/app/domains/access/engine.py` vì cần ngữ cảnh request (giờ, thứ, IP).
-- Khi khởi động, API tự chạy `schema.sql` nếu CSDL còn trống (chưa có bảng `apps`).
+- **Migration**: file `api/db/migrations/NNNN_ten.sql`, chạy tăng dần theo số khi API khởi động, mỗi file đúng một lần (ghi ở bảng `schema_migrations`). Đổi schema thì **thêm file mới** (`0002_…sql`), không sửa file đã chạy. Một file lỗi thì rollback và API không khởi động. CSDL dựng từ thời còn `schema.sql` được ghi nhận là đã chạy `0001_init`.
 
 ## Hàm SQL
 
@@ -28,10 +28,17 @@ Lược đồ PostgreSQL của Maox Auth gồm **13 bảng** và **3 hàm SQL**.
 | `rbac_check(p_user, p_perm, p_entity)` | Người dùng đang hoạt động có quyền hay không, qua superuser hoặc vai trò gán toàn app hoặc ở một tổ tiên |
 | `list_accessible(p_user, p_perm, p_type)` | Mọi tài nguyên người dùng có quyền, đi xuôi từ nơi được gán xuống cây con trong một truy vấn |
 
-## schema.sql
+### Các migration
+
+| File | Nội dung |
+|---|---|
+| `0001_init.sql` | Lược đồ ban đầu (bên dưới) |
+| `0002_permission_description.sql` | Thêm cột `permissions.description` (text, cho phép trống): mô tả quyền, hiển thị ở chi tiết quyền. Bảng `permissions` giờ có: `code` (mã), `name` (tên hiển thị), `description` (mô tả) |
+
+## 0001_init.sql
 
 ```sql
--- Schema của Maox Auth. Sửa schema thì sửa file này (docs/06-co-so-du-lieu.md nhúng lại nguyên văn).
+-- Schema của Maox Auth. Đây là bản đầu; thay đổi sau này thêm bằng file migration mới.
 -- Mọi bảng của một app mang app_id; khoá ngoại phức hợp (app_id, id) chặn gán nhầm user/vai trò/tài nguyên giữa các app.
 
 CREATE EXTENSION IF NOT EXISTS pgcrypto;

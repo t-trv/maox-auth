@@ -16,6 +16,7 @@ export interface ResourceType {
   is_container: boolean
   source: string
   allowed_parent_types: string[] | null
+  attr_schema: { key: string; label: string }[]
   archived_at: string | null
 }
 
@@ -29,6 +30,7 @@ export interface Role {
 export interface Permission {
   code: string
   name: string
+  description: string | null
   source: string | null
 }
 
@@ -55,6 +57,7 @@ export interface AppUserRow {
   status: string
   is_superuser: boolean
   last_login_at: string | null
+  roles: string[]
 }
 
 export interface ApiKey {

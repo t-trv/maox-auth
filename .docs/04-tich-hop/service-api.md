@@ -11,11 +11,14 @@ Web ứng dụng ──Bearer JWT──► Backend ứng dụng khách ──API
                                     └──► CSDL riêng của ứng dụng
 ```
 
-Maox Auth có ba nhóm API, mỗi nhóm một kiểu xác thực:
+Trang này nói về nhóm **Service** dành cho ứng dụng có backend riêng. Ứng dụng chỉ có giao diện trình duyệt thì dùng nhóm `/my`, xem [API /my](api-my.md).
+
+Maox Auth có bốn nhóm API, mỗi nhóm một kiểu xác thực:
 
 | Nhóm | Đường dẫn | Xác thực | Dành cho |
 |---|---|---|---|
 | Người dùng | `/auth/*`, `/me` | JWT của người dùng | Đăng ký, đăng nhập, hồ sơ, đổi mật khẩu |
+| Người dùng của app | `/my/*` | JWT của người dùng | Cây tài nguyên, mời người (xem [API /my](api-my.md)) |
 | Quản trị | `/apps/{code}/…` | JWT của tài khoản Core | Trang quản trị Core |
 | **Service** | `/service/*` | **API key** `mx_live_…` | **Backend ứng dụng khách** |
 
@@ -79,7 +82,7 @@ Authorization: Bearer mx_live_...
 | Trường | Mô tả |
 |---|---|
 | `resource_types[].parents` | Các loại cha hợp lệ |
-| `permissions[]` | Quyền `<type>:<action>`; `type` phải tồn tại |
+| `permissions[]` | Quyền `<type>:<action>`; `type` phải tồn tại. Có `name` (tên hiển thị) và `description` (mô tả, không bắt buộc) |
 | `roles[].permissions` | Danh sách mã quyền; mỗi quyền phải tồn tại |
 
 Phản hồi liệt kê số lượng mục `created`, `updated`, `archived`, `removed`, `kept`.
@@ -87,7 +90,7 @@ Phản hồi liệt kê số lượng mục `created`, `updated`, `archived`, `r
 ### Quy tắc áp dụng
 
 - **Idempotent**: gửi lại cùng nội dung cho cùng kết quả, nên có thể gửi mỗi lần khởi động. Nên thử lại nếu Maox Auth chưa sẵn sàng.
-- **Nguồn gốc**: mục tạo ra có `source = manifest`. Core hiển thị nhưng không cho sửa hoặc xoá (lỗi `409 *_MANAGED`). Mục tạo tay trên Core không bị manifest đụng tới.
+- **Nguồn gốc**: mục tạo ra có `source = manifest`. Core hiển thị nhãn **Manifest** nhưng không cho sửa hoặc xoá tay (lỗi `409 *_MANAGED`); chỉ ngừng dùng loại được. Mục tạo tay trên Core không bị manifest đụng tới.
 - **Xung đột**: trùng mã với mục có sẵn (`space`, `admin`…) hoặc mục tạo tay trả `409 MANIFEST_CONFLICT`.
 - **Tham chiếu sai**: loại cha, loại của quyền hoặc quyền của vai trò không tồn tại trả `422`.
 - **Bỏ mục khỏi manifest**:
@@ -112,7 +115,7 @@ Mọi endpoint dưới `/api/v1/service`, xác thực bằng `Authorization: Bea
 | `POST` | `/service/sessions/check` | Phiên còn hiệu lực hay đã bị thu hồi |
 | `GET` | `/service/whoami` | Ứng dụng ứng với API key |
 
-Thân request có thể kèm `context` (`ip`, `time`) để đánh giá [chính sách](02-mo-hinh-phan-quyen.md#chính-sách-policies).
+Thân request có thể kèm `context` (`ip`, `time`) để đánh giá [chính sách](../01-khai-niem.md#chính-sách-policies).
 
 Quy ước phản hồi của backend khách:
 
@@ -129,7 +132,7 @@ Quy ước phản hồi của backend khách:
 
 ### Tài nguyên và thành viên
 
-Tài nguyên (cửa hàng, thư mục…) do backend khách tạo qua service API. Người dùng cuối không có endpoint tạo tài nguyên.
+Backend khách tạo và quản lý tài nguyên (cửa hàng, thư mục…) qua service API. Ứng dụng không có backend riêng thì để người dùng tự thao tác qua [API /my](api-my.md).
 
 | Phương thức | Đường dẫn | Mô tả |
 |---|---|---|
@@ -137,6 +140,11 @@ Tài nguyên (cửa hàng, thư mục…) do backend khách tạo qua service AP
 | `GET`, `PATCH`, `DELETE` | `/service/entities/{id}` | Xem, đổi tên và thuộc tính, xoá cùng cây con |
 | `GET`, `POST` | `/service/entities/{id}/members` | Xem, thêm thành viên với một vai trò |
 | `DELETE` | `/service/entities/{id}/members/{member_id}` | Gỡ thành viên hoặc lời mời |
+| `POST` | `/service/entities/visible` | Cây tài nguyên người dùng xem được, mỗi nút kèm cờ `update`, `delete`, `invite` và các loại tạo được bên trong (`creatable`), cộng `root_types`. Một lệnh, dùng cho màn trình quản lý |
+| `GET` | `/service/entities/{id}/access` | Ai có quyền trên tài nguyên: gán trực tiếp, kế thừa từ tổ tiên (kèm nơi gán), lời mời đang chờ |
+| `PATCH` | `/service/entities/{id}/members/{member_id}` | Đổi vai trò của thành viên hoặc lời mời |
+
+`POST` và `PATCH` của `/members` nhận thêm `by_user_id` (tuỳ chọn): người đang thao tác. Có thì Core kiểm `user:invite` trên tài nguyên và **chống leo quyền**, không cho cấp vai trò chứa quyền mà người đó không có (`403 ROLE_ESCALATION`). Không có thì Core coi service tự chịu trách nhiệm.
 
 Thêm thành viên bằng email: nếu email đã có tài khoản thì gán vai trò ngay (`kind: member`); chưa có thì tạo lời mời hiệu lực 14 ngày (`kind: invitation`), tự nhận khi họ đăng ký hoặc đăng nhập.
 

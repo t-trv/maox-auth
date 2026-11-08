@@ -1,7 +1,6 @@
 """Maox Auth API. Tài liệu: ../.docs/"""
 
 from contextlib import asynccontextmanager
-from pathlib import Path
 
 from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
@@ -9,21 +8,16 @@ from fastapi.middleware.cors import CORSMiddleware
 from .core import exceptions, keys
 from .core.config import settings
 from .core.db import Db, job_session, pool
+from .core.migrate import migrate
 from .core.schemas import HealthOut, JwksOut
 from .domains.apps import router as apps
 from .domains.apps.bootstrap import ensure_core
 from .domains.auth import router as auth
-from .domains.integration import router as integration
+from .domains.events import router as events
+from .domains.my import router as my
 from .domains.rbac import router as rbac
-
-SCHEMA = Path(__file__).resolve().parent.parent / "db" / "schema.sql"
-
-
-def migrate() -> None:
-    """Dựng schema cho DB trống (idempotent: bỏ qua nếu bảng apps đã có)."""
-    with job_session() as c:
-        if not c.execute("SELECT to_regclass('public.apps') AS t").fetchone()["t"]:
-            c.execute(SCHEMA.read_text())
+from .domains.service_api import router as service_api
+from .domains.users import router as users
 
 
 @asynccontextmanager
@@ -41,7 +35,7 @@ app = FastAPI(title="Maox Auth API", version="0.1.0", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_credentials=True,
                    allow_methods=["*"], allow_headers=["*"])
 exceptions.install(app)
-for r in (auth, apps, rbac, integration):
+for r in (auth, apps, users, rbac, events, service_api, my):
     app.include_router(r.router)
 
 

@@ -20,7 +20,7 @@ export async function AppsView({ creating, q }: { creating: boolean; q: string }
       ) : (
         <div className="grid">
           {shown.map((a) => (
-            <Link key={a.code} href={`/apps/${a.code}/types`} className="tile">
+            <Link key={a.code} href={`/apps/${a.code}/overview`} className="tile">
               <div className="row between">
                 <span className="tile-title">{a.name}</span>
                 {a.status !== 'active' && <Pill tone="amber">Tạm dừng</Pill>}

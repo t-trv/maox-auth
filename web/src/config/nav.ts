@@ -8,14 +8,16 @@ export const NAV: NavItem[] = [
   { to: '/profile', label: 'Hồ sơ', icon: 'user' },
 ]
 
-/** Các tab trong trang chi tiết một app: [đường dẫn, nhãn, icon] */
+/** Các tab trong trang chi tiết một app: [đường dẫn, nhãn] */
 export const APP_TABS = [
-  ['types', 'Tài nguyên', 'layers'],
-  ['roles', 'Phân quyền', 'shield'],
-  ['users', 'Người dùng', 'users'],
-  ['policies', 'Chính sách', 'policy'],
-  ['integration', 'Tích hợp', 'plug'],
-  ['audit', 'Nhật ký', 'history'],
+  ['overview', 'Tổng quan'],
+  ['users', 'Người dùng'],
+  ['types', 'Tài nguyên'],
+  ['roles', 'Vai trò'],
+  ['permissions', 'Quyền'],
+  ['policies', 'Chính sách'],
+  ['audit', 'Nhật ký'],
+  ['integration', 'Tích hợp'],
 ] as const
 
 export type AppTab = (typeof APP_TABS)[number][0]

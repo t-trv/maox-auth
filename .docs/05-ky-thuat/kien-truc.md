@@ -1,6 +1,6 @@
 # Kiến trúc và triển khai
 
-Trang này mô tả cấu trúc mã nguồn, các dịch vụ và cấu hình của Maox Auth. Cách chạy nhanh ở [Bắt đầu nhanh](01-bat-dau-nhanh.md).
+Trang này mô tả cấu trúc mã nguồn, các dịch vụ và cấu hình của Maox Auth. Cách chạy nhanh ở [Bắt đầu nhanh](bat-dau-nhanh.md).
 
 ```
 maox-auth/
@@ -28,42 +28,43 @@ Luồng **Router → Service → DB**. Router mỏng (nhận request, gọi serv
 ```
 app/
 ├── main.py           lifespan (mở pool, migrate, ensure key/core), CORS, routers
-├── core/             config · db (pool, set_fields) · keys · auth (JWT, API key) · exceptions · schemas
+├── core/             config · db (pool, set_fields) · migrate · keys · auth (JWT, API key) · exceptions · schemas
 ├── domains/
 │   ├── auth/         router · service (đăng ký, đăng nhập, hồ sơ) · sessions (JWT, refresh token xoay vòng)
-│   ├── apps/         CRUD app, API key, audit; deps (Actor, ViewApp, ConfigApp); bootstrap maox_core
-│   ├── users/        tài khoản của một app: tạo, sửa, khoá, xoá, nhận lời mời
+│   ├── apps/         router CRUD app + API key; deps (Actor, ViewApp, ConfigApp); bootstrap maox_core
+│   ├── users/        router `/apps/{code}/users` + service tài khoản: tạo, sửa, khoá, xoá, vai trò toàn app
 │   ├── rbac/         router + service quản trị loại, quyền, vai trò, chính sách; catalog = phần ghi dùng chung
-│   ├── access/       engine kiểm quyền: gọi hàm SQL rồi áp chính sách (giờ, thứ, IP)
-│   ├── entities/     tạo, sửa, xoá tài nguyên (do service API gọi, không có endpoint cho người dùng)
+│   ├── access/       engine kiểm quyền (hàm SQL + chính sách giờ/thứ/IP), explorer (cây xem được, ai có quyền), schemas dùng chung của `/service` và `/my`
+│   ├── entities/     tạo, sửa, xoá tài nguyên (do `/service` và `/my` gọi)
 │   ├── members/      thành viên và lời mời trên tài nguyên
 │   ├── manifest/     áp dụng manifest do app khách nộp
-│   ├── integration/  router `/service/*` (API key): kiểm quyền, manifest, tài nguyên, thành viên, tài khoản
-│   └── events/       audit log
+│   ├── service_api/  router `/service/*` (API key): cửa duy nhất của app khách, ghép các domain khác
+│   ├── my/           router `/my/*` (JWT người dùng): cây tài nguyên, mời người; dùng cho app chạy ở trình duyệt
+│   └── events/       audit log: router `/apps/{code}/audit` + hàm `audit()` để các service ghi
 ```
 
 Quy ước:
 - Mỗi domain có `schemas.py`, `service.py` (và `router.py` nếu có endpoint); **commit chỉ ở router**.
 - Mọi endpoint (trừ 204) có `response_model`. Không dùng `Any`/dict trần.
 - Lỗi luôn dạng `{"detail": {"code": "...", "message": "..."}}` (kể cả lỗi validate và 404).
-- Domain gọi nhau chỉ qua service, một chiều, không vòng. Router `integration` ghép nhiều domain vì là cửa duy nhất của app service.
+- Domain gọi nhau chỉ qua service, một chiều, không vòng. Router `service_api` ghép nhiều domain vì là cửa duy nhất của app service; dùng chung giữa `/service` và `/my` thì đặt ở domain (ví dụ `access`), không import chéo giữa hai router.
 - Ghi loại, quyền, vai trò chỉ qua `rbac/catalog.py` (bootstrap, Core và manifest cùng dùng), cập nhật động qua `core.db.set_fields`.
 - Route là `def` thường (FastAPI chạy trong threadpool); kết nối lấy từ pool qua dependency `get_db`, khởi động dùng `job_session()`.
 
 ### Lựa chọn thiết kế
-- Dùng **psycopg3 + SQL thuần** thay SQLAlchemy async (yêu cầu gốc của dự án; schema và hàm SQL ở [Cơ sở dữ liệu](06-co-so-du-lieu.md)).
+- Dùng **psycopg3 + SQL thuần** thay SQLAlchemy async (yêu cầu gốc của dự án; schema và hàm SQL ở [Cơ sở dữ liệu](co-so-du-lieu.md)).
 
 ### Cơ chế chính
 - **Token**: JWT RS256, khoá ký là tệp PEM trong `JWT_KEY_DIR` (`current.pem`, `previous.pem`), công khai qua JWKS. Refresh token xoay vòng, có cửa sổ ân hạn 30 giây, luôn trả trong body.
 - **Phân quyền**: hàm SQL `rbac_check`, `list_accessible` tính vai trò và cây tài nguyên; `access/engine.py` áp chính sách.
-- **Ba nhóm API**: `/auth` + `/me` (JWT người dùng), `/apps/{code}/…` (JWT tài khoản Core), `/service/*` (API key). Xem [Tích hợp ứng dụng khách](03-tich-hop.md).
+- **Bốn nhóm API**: `/auth` + `/me` (JWT người dùng), `/my/*` (JWT người dùng của app, xem [API /my](../04-tich-hop/api-my.md)), `/apps/{code}/…` (JWT tài khoản Core), `/service/*` (API key, xem [Service API](../04-tich-hop/service-api.md)).
 - **An toàn**: audit log mọi thay đổi (chống dò mật khẩu nên đặt rate limit ở reverse proxy).
 
 ### Biến môi trường chính
 `DATABASE_URL`, `JWT_TTL_MINUTES` (60), `REFRESH_TTL_DAYS` (30), `REFRESH_MAX_DAYS` (90), `REFRESH_GRACE_SECONDS` (30), `CORS_ORIGINS`, `POLICY_TZ` (Asia/Ho_Chi_Minh), `JWT_KEY_DIR` (`./.keys`; Docker dùng volume `/keys`).
 
 ### Test
-Pytest chạy trên Postgres thật (DB `maox_test`) bằng TestClient: `api/.venv/bin/python -m pytest -q` (hiện 38 test: auth, apps, rbac, service, members, manifest).
+Pytest chạy trên Postgres thật (DB `maox_test`) bằng TestClient: `api/.venv/bin/python -m pytest -q` (hiện 63 test: auth, apps, rbac, service, members, manifest, my, migrate, engine, users + audit).
 
 ## 3. Frontend (`web/`)
 
@@ -101,7 +102,7 @@ Trình duyệt ──cookie HttpOnly──► Next (middleware ► Server Compon
 - `page.tsx`/`layout.tsx` là Server Component; `'use client'` chỉ ở component lá.
 - Mọi thư mục `src/` có `index.ts` (barrel); import qua alias `@/…`; types gom ở `src/types`; không `any`; tên file kebab-case.
 - Không Tailwind/thư viện UI; icon dùng `lucide-react`; chỉ hai font Lexend và Be Vietnam Pro.
-- Mẫu tương tác chung: **nút "Thêm" → panel phải (`Drawer`)**, **bảng có cột hành động ⋮ → dropdown (`RowActions`)** — xem [Giao diện](05-giao-dien.md).
+- Mẫu tương tác chung: **nút "Thêm" → panel phải (`Drawer`)**, **bảng có cột hành động ⋮ → dropdown (`RowActions`)** — xem [Giao diện](giao-dien.md).
 
 ### Biến môi trường (web)
 `API_URL` (Docker: `http://api:8010`, dev: `http://localhost:8010`), `SESSION_NAME` (`maox_core`), `COOKIE_SECURE=1` khi chạy HTTPS. Middleware được bundle lúc build nên Dockerfile đặt `API_URL`, `SESSION_NAME` ở cả build lẫn runtime.

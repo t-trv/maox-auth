@@ -54,12 +54,12 @@ def _perms(db: Connection, app_id, body: ManifestIn, out: dict) -> None:
         code = f"{p.type}:{p.action}"
         row = have.get(code)
         if not row:
-            catalog.add_perm(db, app_id, "manifest", code, p.name)
+            catalog.add_perm(db, app_id, "manifest", code, p.name, p.description)
             out["created"].append(f"permission:{code}")
         elif row["source"] != "manifest":
             raise _clash("Quyền", code, row["source"])
         else:
-            db.execute("UPDATE permissions SET name = %s WHERE id = %s", (p.name, row["id"]))
+            db.execute("UPDATE permissions SET name = %s, description = %s WHERE id = %s", (p.name, p.description, row["id"]))
             out["updated"].append(f"permission:{code}")
     mine = {f"{p.type}:{p.action}" for p in body.permissions}
     for code, row in have.items():

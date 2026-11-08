@@ -31,6 +31,19 @@ def test_apply_is_idempotent_and_usable(client, owner, make_app):
     assert any(a["action"] == "manifest.apply" for a in audit)
 
 
+def test_manifest_permission_description(client, owner, make_app):
+    app = make_app()
+    key = svc(client, owner, app)
+    body = {**MANIFEST, "permissions": [{"type": "product", "action": "view", "name": "Xem", "description": "Xem sản phẩm"}]}
+    put(client, key, body)
+    perms = {p["code"]: p for p in client.get(f"/api/v1/apps/{app}/permissions", headers=owner).json()}
+    assert perms["product:view"]["description"] == "Xem sản phẩm"
+    body["permissions"][0]["description"] = None
+    put(client, key, body)
+    perms = {p["code"]: p for p in client.get(f"/api/v1/apps/{app}/permissions", headers=owner).json()}
+    assert perms["product:view"]["description"] is None
+
+
 def test_conflicts_and_removal(client, owner, make_app):
     app = make_app()
     key = svc(client, owner, app)
@@ -68,3 +81,15 @@ def test_role_in_use_is_kept(client, owner, make_app):
                      SELECT a.id, %s, r.id, %s FROM apps a JOIN roles r ON r.app_id = a.id WHERE a.code = %s AND r.code = 'cashier'""",
                   (uid, store, app))
     assert "role:cashier" in put(client, key, {"version": "2"}).json()["kept"]
+
+
+def test_manifest_type_cannot_be_edited_by_hand(client, owner, make_app):
+    app = make_app()
+    put(client, svc(client, owner, app), MANIFEST)
+    url = f"/api/v1/apps/{app}/types/product"
+    assert client.patch(url, headers=owner, json={"name": "Đổi tên"}).status_code == 409
+    assert client.patch(url, headers=owner, json={"archived": True}).status_code == 200  # ngừng dùng thì được
+    assert client.delete(url, headers=owner).status_code == 409
+    custom = client.post(f"/api/v1/apps/{app}/types", headers=owner, json={"code": "tay", "name": "Tạo tay"}).json()
+    assert custom["source"] == "custom"
+    assert client.patch(f"/api/v1/apps/{app}/types/tay", headers=owner, json={"name": "Sửa được"}).status_code == 200

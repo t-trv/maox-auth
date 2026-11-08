@@ -60,12 +60,15 @@ def create_type(db: Connection, actor, app_id, body: TypeIn) -> dict:
         raise Conflict("TYPE_EXISTS", "Mã loại đã tồn tại")
     t = catalog.add_type(db, app_id, "custom", body.code, body.name, description=body.description, container=body.is_container,
                          parents=body.allowed_parent_types, schema=[f.model_dump() for f in body.attr_schema])
+    catalog.add_crud_perms(db, app_id, "custom", body.code, body.name)  # không có quyền thì không ai tạo được tài nguyên loại này
     audit(db, app_id, actor, "resource_type.create", "resource_type", t["id"], after={"code": body.code})
     return t
 
 
 def update_type(db: Connection, app_id, type_code: str, ch: dict) -> dict:
     t = get_type(db, app_id, type_code)
+    if t["source"] == "manifest" and set(ch) - {"archived"}:
+        raise Conflict("TYPE_MANAGED", "Loại do manifest của app quản lý, sửa ở manifest (chỉ ngừng dùng / dùng lại được)")
     if "archived" in ch:
         db.execute("UPDATE resource_types SET archived_at = CASE WHEN %s THEN now() END WHERE id = %s", (ch.pop("archived"), t["id"]))
     if "attr_schema" in ch:
@@ -86,16 +89,16 @@ def delete_type(db: Connection, actor, app_id, type_code: str) -> None:
 
 # --- quyền ---------------------------------------------------------------------------------
 def list_permissions(db: Connection, app_id) -> list[dict]:
-    return db.execute("SELECT code, name, source FROM permissions WHERE app_id = %s ORDER BY code", (app_id,)).fetchall()
+    return db.execute("SELECT code, name, description, source FROM permissions WHERE app_id = %s ORDER BY code", (app_id,)).fetchall()
 
 
 def create_permission(db: Connection, actor, app_id, body: PermIn) -> dict:
     code = f"{body.type_code}:{body.action}"
     if _exists(db, "permissions", app_id, code):
         raise Conflict("PERMISSION_EXISTS", "Quyền đã tồn tại")
-    catalog.add_perm(db, app_id, "custom", code, body.name)
+    catalog.add_perm(db, app_id, "custom", code, body.name, body.description)
     audit(db, app_id, actor, "permission.create", "permission", after={"code": code})
-    return {"code": code, "name": body.name, "source": "custom"}
+    return {"code": code, "name": body.name, "description": body.description, "source": "custom"}
 
 
 def delete_permission(db: Connection, actor, app_id, perm_code: str) -> None:

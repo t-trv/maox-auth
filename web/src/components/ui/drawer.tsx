@@ -52,3 +52,20 @@ export function Drawer({ title, submitLabel = 'Tạo', onClose, onSubmit, childr
     </div>
   )
 }
+
+/** Panel phải chỉ để xem (không form, không nút gửi). */
+export function DetailDrawer({ title, onClose, children }: { title: string; onClose: () => void; children: ReactNode }) {
+  const [leaving, setLeaving] = useState(false)
+  return (
+    <div className={`drawer-backdrop ${leaving ? 'leaving' : ''}`} onClick={() => setLeaving(true)}>
+      <aside className={`drawer ${leaving ? 'leaving' : ''}`} role="dialog" aria-label={title} onClick={(e) => e.stopPropagation()} onAnimationEnd={() => { if (leaving) onClose() }}>
+        <div className="drawer-head">
+          <button type="button" className="icon-btn drawer-back" onClick={() => setLeaving(true)} aria-label="Quay lại"><ChevronLeft size={22} strokeWidth={1.75} /></button>
+          <h3>{title}</h3>
+          <button type="button" className="icon-btn drawer-close" onClick={() => setLeaving(true)} aria-label="Đóng"><X size={20} strokeWidth={1.75} /></button>
+        </div>
+        <div className="drawer-body stack">{children}</div>
+      </aside>
+    </div>
+  )
+}

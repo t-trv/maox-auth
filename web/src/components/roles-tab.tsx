@@ -1,34 +1,30 @@
 import { Card, Empty } from '@/components/ui'
 import { serverApi } from '@/server'
-import type { Permission, Role } from '@/types'
-import { AddRoleButtons, PermCheckbox, PermLabel, RoleHead } from './roles-actions'
+import { SOURCE_LABEL } from '@/config'
+import type { Role } from '@/types'
+import { AddRoleButtons, RoleMenu } from './roles-actions'
 
 export async function RolesTab({ code }: { code: string }) {
-  const [roles, perms] = await Promise.all([serverApi<Role[]>(`/apps/${code}/roles`), serverApi<Permission[]>(`/apps/${code}/permissions`)])
+  const roles = await serverApi<Role[]>(`/apps/${code}/roles`)
   return (
     <div className="stack">
-      <div className="toolbar"><AddRoleButtons code={code} /></div>
-      <div className="role-chips">{roles.map((r) => <span key={r.code} className="pill"><RoleHead code={code} role={r} /></span>)}</div>
+      <div className="toolbar"><AddRoleButtons code={code} only="role" /></div>
       <Card flush>
-        {perms.length === 0 ? <Empty>Chưa có quyền nào. Ứng dụng khách gửi manifest hoặc tạo quyền thủ công.</Empty> : (
-        <div className="matrix-wrap">
-          <table className="table matrix">
-            <thead>
-              <tr>
-                <th>Quyền</th>
-                {roles.map((r) => <th key={r.code}><RoleHead code={code} role={r} /></th>)}
+        {roles.length === 0 ? <Empty>Chưa có vai trò nào.</Empty> : (
+        <table className="table">
+          <thead><tr><th>Vai trò</th><th>Mã</th><th>Nguồn</th><th>Số quyền</th><th className="actions" /></tr></thead>
+          <tbody>
+            {roles.map((r) => (
+              <tr key={r.code}>
+                <td data-label="Vai trò"><b>{r.name}</b></td>
+                <td data-label="Mã">{r.code}</td>
+                <td data-label="Nguồn" className="muted">{SOURCE_LABEL[r.source] ?? r.source}</td>
+                <td data-label="Số quyền">{r.permissions.length}</td>
+                <td className="actions"><RoleMenu code={code} role={r} /></td>
               </tr>
-            </thead>
-            <tbody>
-              {perms.map((p) => (
-                <tr key={p.code}>
-                  <td><PermLabel code={code} perm={p} /></td>
-                  {roles.map((r) => <td key={r.code} data-label={r.code}><PermCheckbox code={code} role={r} perm={p.code} /></td>)}
-                </tr>
-              ))}
-            </tbody>
-          </table>
-        </div>
+            ))}
+          </tbody>
+        </table>
         )}
       </Card>
     </div>

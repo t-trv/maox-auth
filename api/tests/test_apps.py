@@ -58,9 +58,9 @@ def test_custom_type_permission_role(client, owner, make_app):
                     json={"code": "camera", "name": "Camera", "allowed_parent_types": ["space"],
                           "attr_schema": [{"key": "ip", "label": "IP", "type": "text"}]})
     assert r.status_code == 201 and client.post(f"{base}/types", headers=owner, json={"code": "camera", "name": "x"}).status_code == 409
-    assert client.post(f"{base}/permissions", headers=owner, json={"type_code": "camera", "action": "view", "name": "Xem camera"}).status_code == 201
+    assert client.post(f"{base}/permissions", headers=owner, json={"type_code": "camera", "action": "ptz", "name": "Xoay camera"}).status_code == 201
     admin = next(r for r in client.get(f"{base}/roles", headers=owner).json() if r["code"] == "admin")
-    assert "camera:view" in admin["permissions"]  # admin tự có quyền mới
+    assert {"camera:view", "camera:ptz"} <= set(admin["permissions"])  # loại mới tự có xem/tạo/sửa/xoá; admin tự nhận quyền mới
     r = client.post(f"{base}/roles", headers=owner, json={"code": "cam_viewer", "name": "Xem cam", "permissions": ["camera:view"]})
     assert r.json()["permissions"] == ["camera:view"]
     assert client.post(f"{base}/roles", headers=owner, json={"code": "bad", "name": "x", "permissions": ["nope:x"]}).status_code == 422
@@ -110,3 +110,15 @@ def test_policy_validation(client, owner, make_app):
     made = client.post(p, headers=owner, json={"name": "x", "effect": "deny", "permissions": ["space:view"]}).json()
     assert client.patch(f"{p}/{made['id']}", headers=owner, json={"enabled": False}).json()["enabled"] is False
     assert client.delete(f"{p}/{made['id']}", headers=owner).status_code == 204
+
+
+def test_permission_description(client, owner, make_app):
+    code = make_app()
+    base = f"/api/v1/apps/{code}/permissions"
+    r = client.post(base, headers=owner, json={"type_code": "space", "action": "export", "name": "Xuất", "description": "Xuất dữ liệu ra file"})
+    assert r.status_code == 201 and r.json()["description"] == "Xuất dữ liệu ra file"
+    r = client.post(base, headers=owner, json={"type_code": "space", "action": "print", "name": "In"})
+    assert r.status_code == 201 and r.json()["description"] is None
+    perms = {p["code"]: p for p in client.get(base, headers=owner).json()}
+    assert perms["space:export"]["description"] == "Xuất dữ liệu ra file"
+    assert perms["space:view"]["description"] is None  # quyền có sẵn chưa có mô tả

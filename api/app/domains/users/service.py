@@ -5,14 +5,31 @@ from uuid import UUID
 from psycopg import Connection
 
 from ...core.db import set_fields
-from ...core.exceptions import Conflict, NotFound
+from ...core.exceptions import Conflict, Invalid, NotFound
 from ..events.service import audit
 
 COLS = "id, email, username, name, status, is_superuser, must_change_password, last_login_at, created_at"
 
 
 def list_users(db: Connection, app_id) -> list[dict]:
-    return db.execute(f"SELECT {COLS} FROM users WHERE app_id = %s ORDER BY created_at", (app_id,)).fetchall()
+    """Kèm `roles`: mã vai trò gán TOÀN ỨNG DỤNG (không tính vai trò gán trên từng tài nguyên)."""
+    return db.execute(f"""SELECT {COLS}, coalesce((SELECT array_agg(r.code) FROM role_assignments ra JOIN roles r ON r.id = ra.role_id
+                                                  WHERE ra.user_id = users.id AND ra.entity_id IS NULL), '{{}}') AS roles
+                          FROM users WHERE app_id = %s ORDER BY created_at""", (app_id,)).fetchall()
+
+
+def set_app_role(db: Connection, actor, app_id, user_id: UUID, role_code: str | None) -> None:
+    """Đặt vai trò toàn ứng dụng của người dùng (thay vai trò cũ); role_code rỗng = bỏ vai trò."""
+    get_user(db, app_id, user_id)
+    role = None
+    if role_code:
+        role = db.execute("SELECT id FROM roles WHERE app_id = %s AND code = %s", (app_id, role_code)).fetchone()
+        if not role:
+            raise Invalid("ROLE_UNKNOWN", "Vai trò không tồn tại")
+    db.execute("DELETE FROM role_assignments WHERE app_id = %s AND user_id = %s AND entity_id IS NULL", (app_id, user_id))
+    if role:
+        db.execute("INSERT INTO role_assignments (app_id, user_id, role_id) VALUES (%s, %s, %s)", (app_id, user_id, role["id"]))
+    audit(db, app_id, actor, "user.role", "user", user_id, after={"app_role": role_code})
 
 
 def get_user(db: Connection, app_id, user_id: UUID) -> dict:

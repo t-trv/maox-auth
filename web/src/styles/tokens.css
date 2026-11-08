@@ -4,10 +4,10 @@
 
 :root {
   /* màu nền */
-  --ground: #f0f1f3;       /* nền trang */
+  --ground: #f6f7f9;       /* nền trang */
   --surface: #ffffff;      /* thẻ, panel, thanh điều hướng */
-  --soft: #e6e8eb;         /* nền nút icon, pill trung tính, hover */
-  --line: #eceef0;         /* đường kẻ mảnh trong thẻ */
+  --soft: #eef0f3;         /* nền nút icon, pill trung tính, hover */
+  --line: #e4e6ea;         /* đường kẻ mảnh trong thẻ */
 
   /* chữ */
   --ink: #17181a;
@@ -33,9 +33,9 @@
   --text-2xl: 28px;
 
   /* bo góc */
-  --radius-lg: 28px;       /* thẻ lớn, panel */
-  --radius: 24px;          /* thẻ thường, dòng danh sách */
-  --radius-sm: 16px;       /* ô nhập, menu */
+  --radius-lg: 12px;       /* thẻ lớn, panel */
+  --radius: 10px;          /* thẻ thường, dòng danh sách */
+  --radius-sm: 8px;       /* ô nhập, menu */
   --radius-pill: 999px;    /* nút, pill, nút tròn */
 
   /* khoảng cách */
@@ -49,10 +49,10 @@
   --space-10: 40px;
 
   /* kích thước điều khiển */
-  --control-h: 44px;       /* nút, ô nhập */
-  --icon-btn: 40px;        /* nút icon tròn */
-  --sidebar-w: 248px;
-  --page-w: 960px;
+  --control-h: 40px;       /* nút, ô nhập */
+  --icon-btn: 36px;        /* nút icon tròn */
+  --sidebar-w: 232px;
+  --page-w: 1200px;
   --drawer-w: 420px;
   --tabbar-h: 56px;        /* thanh điều hướng dưới (mobile) */
   --topbar-h: 56px;        /* thanh trên (mobile) */

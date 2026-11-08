@@ -35,7 +35,7 @@ MAOX_APP_CODE=my_app
 MAOX_API_KEY=mx_live_...
 ```
 
-Khi chạy, ứng dụng khách gửi manifest lên Maox Auth. Sau đó, tab **Quyền & vai trò** của ứng dụng trên Core hiển thị các loại tài nguyên, quyền và vai trò mà manifest khai báo. Chi tiết ở [Tích hợp ứng dụng khách](03-tich-hop.md).
+Khi chạy, ứng dụng khách gửi manifest lên Maox Auth. Sau đó, tab **Phân quyền** của ứng dụng trên Core hiển thị các loại tài nguyên, quyền và vai trò mà manifest khai báo. Chi tiết ở [Tích hợp ứng dụng khách](../04-tich-hop/service-api.md).
 
 ## 4. Chạy kiểm thử
 

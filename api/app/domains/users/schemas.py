@@ -29,6 +29,10 @@ class AdminUserPatch(BaseModel):
     is_superuser: bool | None = None
 
 
+class AppRoleIn(BaseModel):
+    role_code: str | None = None  # None = bỏ vai trò toàn ứng dụng
+
+
 class UserPatch(AdminUserPatch):
     name: str | None = None
     password: str | None = Field(default=None, min_length=8, max_length=200)  # đặt lại mật khẩu: bắt đổi ở lần đăng nhập sau
@@ -45,3 +49,4 @@ class UserOut(Out):
     must_change_password: bool
     last_login_at: datetime | None = None
     created_at: datetime
+    roles: list[str] = []  # vai trò toàn ứng dụng (chỉ có ở danh sách của trang quản trị)

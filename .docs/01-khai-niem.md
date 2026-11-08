@@ -1,6 +1,6 @@
 # Mô hình phân quyền
 
-Trang này giải thích các khái niệm và cách Maox Auth quyết định một người dùng có quyền hay không. Lược đồ bảng đầy đủ ở [Cơ sở dữ liệu](06-co-so-du-lieu.md).
+Trang này giải thích các khái niệm và cách Maox Auth quyết định một người dùng có quyền hay không. Lược đồ bảng đầy đủ ở [Cơ sở dữ liệu](05-ky-thuat/co-so-du-lieu.md).
 
 ## 1. Cô lập giữa các ứng dụng
 
@@ -20,6 +20,18 @@ Khuôn mẫu mô tả một kiểu tài nguyên trong ứng dụng.
 | `attr_schema` | Khai báo thuộc tính mở rộng (giá, địa chỉ, URL…) |
 | `archived_at` | Ngừng dùng: không tạo mới được nhưng dữ liệu cũ vẫn giữ |
 | `source` | Nguồn gốc: `builtin` (có sẵn), `manifest` (do ứng dụng khai báo), `custom` (tạo tay trên Core) |
+
+### Nguồn gốc (`source`)
+
+Loại tài nguyên, quyền và vai trò đều có `source`, cho biết **ai tạo ra** mục đó. Có đúng 3 nguồn:
+
+| `source` | Nhãn trên Web Core | Ai tạo | Sửa và xoá |
+|---|---|---|---|
+| `builtin` | Hệ thống | Hệ thống tự tạo khi tạo app (`space`, `user`, `admin`, `operator`, `viewer`…) | Không xoá được |
+| `manifest` | Manifest | App khách gửi lên qua [manifest](04-tich-hop/service-api.md#2-manifest) | Sửa ở manifest, không sửa hay xoá tay trên Core (lỗi 409 `*_MANAGED`). Vẫn **ngừng dùng** được |
+| `custom` | Tự tạo | Người quản trị tạo tay trên Web Core | Sửa và xoá tự do |
+
+Manifest chỉ ghi đè các mục `manifest`; gặp mục `builtin` hoặc `custom` trùng mã thì báo xung đột 409, không ghi đè.
 
 ### Tài nguyên (`entities`)
 
@@ -46,7 +58,7 @@ Tập hợp các quyền. Mỗi ứng dụng luôn có ba vai trò có sẵn:
 | `operator` | Các quyền `view` và `create` |
 | `viewer` | Chỉ các quyền `view` |
 
-Ứng dụng khách có thể khai báo thêm vai trò qua [manifest](03-tich-hop.md).
+Ứng dụng khách có thể khai báo thêm vai trò qua [manifest](04-tich-hop/service-api.md).
 
 ### Gán vai trò (`role_assignments`)
 
@@ -72,7 +84,7 @@ Câu hỏi: *người dùng U có quyền P trên tài nguyên E không?*
 2. U là `is_superuser`, **hoặc** có một lần gán vai trò còn hạn, vai trò đó chứa P, và phạm vi gán là toàn ứng dụng hoặc một tổ tiên của E (đi ngược từ E lên gốc, dừng khi gặp nút `inherit = false`).
 3. Sau đó áp **chính sách** đang bật nhắm tới U, vai trò của U hoặc phạm vi của E: một chính sách `deny` có điều kiện đúng thì chặn, một chính sách `allow` có điều kiện sai cũng chặn. Điều kiện (giờ, thứ, IP) lấy từ ngữ cảnh của request.
 
-Bước 1 và 2 là hàm SQL `entity_scope`, `rbac_check`, `list_accessible`; bước 3 do `access/engine.py` đảm nhiệm (xem [Cơ sở dữ liệu](06-co-so-du-lieu.md#hàm-sql)).
+Bước 1 và 2 là hàm SQL `entity_scope`, `rbac_check`, `list_accessible`; bước 3 do `access/engine.py` đảm nhiệm (xem [Cơ sở dữ liệu](05-ky-thuat/co-so-du-lieu.md#hàm-sql)).
 
 ### Ví dụ
 

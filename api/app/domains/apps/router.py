@@ -3,10 +3,6 @@ from uuid import UUID
 from fastapi import APIRouter
 
 from ...core.db import Db
-from ..events.schemas import AuditOut
-from ..events.service import list_audit
-from ..users import service as users
-from ..users.schemas import AdminUserPatch, UserOut
 from . import service
 from .deps import Actor, ConfigApp, Core, ViewApp
 from .schemas import AppIn, AppOut, AppPatch, KeyCreatedOut, KeyIn, KeyOut
@@ -44,18 +40,6 @@ def delete_app(app: ConfigApp, actor: Actor, db: Db):
     db.commit()
 
 
-@router.get("/{code}/users", response_model=list[UserOut])
-def list_users(app: ViewApp, db: Db):
-    return users.list_users(db, app["id"])
-
-
-@router.patch("/{code}/users/{user_id}", response_model=UserOut)
-def update_user(user_id: UUID, body: AdminUserPatch, app: ConfigApp, actor: Actor, db: Db):
-    out = users.update_user(db, actor, app["id"], user_id, body.model_dump(exclude_none=True))
-    db.commit()
-    return out
-
-
 @router.get("/{code}/keys", response_model=list[KeyOut])
 def list_keys(app: ConfigApp, db: Db):
     return service.list_keys(db, app["id"])
@@ -72,8 +56,3 @@ def create_key(body: KeyIn, app: ConfigApp, actor: Actor, db: Db):
 def revoke_key(key_id: UUID, app: ConfigApp, actor: Actor, db: Db):
     service.revoke_key(db, actor, app["id"], key_id)
     db.commit()
-
-
-@router.get("/{code}/audit", response_model=list[AuditOut])
-def audit_log(app: ViewApp, db: Db, limit: int = 100):
-    return list_audit(db, app["id"], limit)
