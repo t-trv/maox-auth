@@ -1,43 +1,49 @@
-# Tổng quan
+# Maox Auth
 
-- **maox-auth** là service phục vụ phân quyền, dùng chung cho nhiều ứng dụng. Nó giữ phần chung: tài khoản, cây tài nguyên, vai trò, quyền, chính sách.
-- **maox-demo** là một ứng dụng dùng service này để phân quyền. Nó có nghiệp vụ cơ bản là quản lý tài nguyên, để thử tích hợp xác thực và phân quyền với maox-auth.
+**Maox Auth** (gọi tắt là Core) là dịch vụ xác thực và phân quyền dùng chung cho nhiều ứng dụng. Ứng dụng khách không tự làm tài khoản, vai trò, quyền: nó nhờ Core đăng nhập người dùng, lưu cây tài nguyên và trả lời câu hỏi "người này có được làm việc này trên tài nguyên kia không".
 
-Ký hiệu trạng thái dùng trong mọi trang:
+Tài liệu này chỉ đặc tả Maox Auth. App khách mẫu `maox-demo` có tài liệu riêng ở `maox-auth-demo/docs/`.
 
-| Ký hiệu | Ý nghĩa |
+## Phạm vi
+
+| Core làm | Core không làm |
 |---|---|
-| ✅ | Đã có trong code |
-| 🟡 | Đã chốt hướng, chưa code |
-| ⚪ | Đề xuất, cần thảo luận |
+| Tài khoản, mật khẩu, phiên (JWT + refresh token) | Dữ liệu nghiệp vụ của ứng dụng khách |
+| Cây tài nguyên, loại tài nguyên | Giao diện của ứng dụng khách |
+| Quyền, vai trò, gán vai trò, chính sách | Gửi email, xác thực email, SSO bên thứ ba |
+| Kiểm quyền, liệt kê tài nguyên được phép | Webhook, thông báo |
+| Nhật ký thay đổi, API key, trang quản trị | |
 
-## Có hai giao diện
+## Thành phần
 
-| | Cổng | Dành cho | Tài liệu |
+| Thành phần | Thư mục | Công nghệ | Cổng |
 |---|---|---|---|
-| **Web Core** (`web/`) | 5180 | Chủ ứng dụng: tạo app, khai báo loại tài nguyên, quyền, vai trò, xem người dùng | [02-core-web](02-core-web/README.md) |
-| **maox-demo** (`maox-auth-demo/`) | 5190 | Người dùng cuối của một app: đăng nhập bằng app code, tạo tài nguyên dạng thư mục lồng nhau, mời người khác | [03-demo](03-demo/README.md) |
+| API | `api/` | FastAPI, psycopg3 (SQL thuần), PostgreSQL 16 | 8010 |
+| Web Core (trang quản trị) | `web/` | Next.js 15, React 19, TanStack Query, zod, một file CSS | 5180 |
+| CSDL | volume `pgdata` | PostgreSQL | 5436 |
+| Tài liệu | `.docs/` | docsify qua nginx | 3030 |
 
-Ứng dụng thật có nghiệp vụ riêng (DB riêng, backend riêng) thì dùng thêm [Service API](04-tich-hop/service-api.md) với API key. maox-demo không cần phần này.
+## Ba lớp tiêu thụ
 
-## Cách dùng
+![Ba lớp tiêu thụ](images/ba-lop-tieu-thu.svg)
 
-1. Vào Web Core, tạo tài khoản, tạo app và các loại tài nguyên (resource type). Lấy **app code**.
-2. Vào maox-demo, đăng nhập bằng app code.
-3. Tạo tài nguyên theo các loại đã khai báo, hiển thị dạng thư mục: một space chứa space con, space con chứa tiếp, cứ lồng nhau.
-4. Mời người khác bằng email và chọn vai trò. Người được mời chỉ thấy và làm được những gì được cấp.
+| Bên gọi | Xác thực | Nhóm API |
+|---|---|---|
+| Người dùng của một app | JWT RS256 của người đó | `/auth/*`, `/me`, `/my/*` |
+| Backend app khách | API key `mx_live_…` | `/service/*` |
+| Chủ ứng dụng (Web Core) | JWT của tài khoản trong app `maox_core` | `/apps/{code}/…` |
 
-## Cây tài liệu
+Core tự quản lý chính nó bằng chính cơ chế này: app hệ thống `maox_core` có loại `tenant`, `app` và vai trò `tenant_owner`, `app_manager`.
 
-```
-.docs/
-├── 00-gioi-thieu.md          file này
-├── 01-khai-niem.md           loại tài nguyên, tài nguyên, quyền, vai trò, chính sách, cách tính quyền
-├── 02-core-web/              Web Core, từng màn hình
-├── 03-demo/                  maox-demo, từng màn hình
-├── 04-tich-hop/              API cho ứng dụng: /my (người dùng), /service (backend khách)
-├── 05-ky-thuat/              kiến trúc, cơ sở dữ liệu, giao diện, chạy thử
-└── 99-cau-hoi-mo.md          các điểm chưa chốt
-```
+## Đọc tài liệu theo mục đích
 
-Đọc theo thứ tự: [Khái niệm](01-khai-niem.md) → [Web Core](02-core-web/README.md) → [maox-demo](03-demo/README.md) → [Tích hợp](04-tich-hop/api-my.md) → [Câu hỏi mở](99-cau-hoi-mo.md).
+| Muốn | Đọc |
+|---|---|
+| Hiểu mô hình và cách tính quyền | [Mô hình](01-mo-hinh.md) |
+| Dùng trang quản trị | [Web Core](02-web-core.md) |
+| Tích hợp một ứng dụng | [API](03-api.md) |
+| Nắm bảng, ràng buộc, hàm SQL | [Dữ liệu](04-du-lieu.md) |
+| Chạy, sửa, mở rộng code | [Kiến trúc và vận hành](05-kien-truc.md) |
+| Biết cái gì chưa làm | [Lộ trình](06-lo-trinh.md) |
+
+Ký hiệu trạng thái: ✅ đã có trong code · 🟡 đã chốt hướng, chưa làm · ⚪ đề xuất, cần quyết định.

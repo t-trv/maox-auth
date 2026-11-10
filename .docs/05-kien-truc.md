@@ -1,0 +1,191 @@
+# Kiến trúc và vận hành
+
+Cấu trúc code, quy ước, cách mở rộng và vận hành. Đọc để sửa hoặc mở rộng Maox Auth.
+
+## 1. Chạy
+
+```bash
+docker compose up -d --build     # postgres 5436, api 8010, web-core 5180, docs 3030
+```
+
+| Dịch vụ | Địa chỉ | Ghi chú |
+|---|---|---|
+| `postgres` | `localhost:5436` | DB `maox`, user/mật khẩu `maox` |
+| `api` | `http://localhost:8010` | `/health`, `/.well-known/jwks.json`, `/docs` |
+| `web-core` | `http://localhost:5180` | Trình duyệt gọi `/api/*` của Next, Next chuyển sang `API_URL` |
+| `docs` | `http://localhost:3030` | nginx phục vụ thư mục `.docs` |
+
+Lần đầu: mở Web Core → Đăng ký → Tạo ứng dụng → tab Tích hợp tạo API key.
+
+Dev không Docker: `cd web && cp .env.example .env.local && npm install && npm run dev` (5180); API: venv trong `api/`, `uvicorn app.main:app --port 8010` với `DATABASE_URL` trỏ Postgres.
+
+Kiểm thử: `cd api && .venv/bin/python -m pytest -q` (66 ca kiểm thử, chạy trên Postgres thật, DB `maox_test` tạo lại mỗi lần). Web: `cd web && npm run typecheck && npm test` (Vitest: api-client, schema form, tiện ích).
+
+## 2. Cấu hình
+
+| Biến (API) | Mặc định | Ý nghĩa |
+|---|---|---|
+| `DATABASE_URL` | `postgresql://maox:maox@localhost:5436/maox` | |
+| `JWT_KEY_DIR` | `./.keys` (Docker: `/keys`, volume) | Thư mục khoá ký; `previous.pem` giữ thêm đúng 1 TTL sau khi xoay khoá |
+| `JWT_ISSUER` | `maox-auth` | Claim `iss` |
+| `JWT_TTL_MINUTES` | 60 | TTL access token tối đa |
+| `REFRESH_TTL_DAYS` / `REFRESH_MAX_DAYS` / `REFRESH_GRACE_SECONDS` | 30 / 90 / 30 | Hạn trượt, hạn tuyệt đối, ân hạn xoay |
+| `CORS_ORIGINS` | `http://localhost:5180` | Phân tách bằng dấu phẩy |
+| `POLICY_TZ` | `Asia/Ho_Chi_Minh` | Múi giờ đánh giá điều kiện `time`/`weekday` |
+
+| Biến (Web) | Ý nghĩa |
+|---|---|
+| `API_URL` | Địa chỉ API (Docker `http://api:8010`) |
+| `SESSION_NAME` | Tiền tố cookie, mặc định `maox_core` |
+| `COOKIE_SECURE=1` | Khi chạy HTTPS |
+
+Middleware Next được bundle lúc build nên `API_URL`, `SESSION_NAME` đặt cả lúc build và chạy. Chống dò mật khẩu hiện đặt ở reverse proxy.
+
+## 3. API (`api/app/`)
+
+Luồng **Router → Service → DB**.
+
+```
+app/
+├── main.py            lifespan: mở pool → migrate → ensure_key → ensure_core; CORS; gắn router
+├── core/              config · db (pool, Db, job_session, set_fields) · migrate · keys (JWT/JWKS) · auth (JWT, API key) · exceptions · schemas
+└── domains/
+    ├── auth/          đăng ký, đăng nhập, hồ sơ; sessions (JWT, refresh xoay vòng)
+    ├── apps/          router app + API key; deps (Actor, ViewApp, ConfigApp); bootstrap (maox_core, mục mặc định)
+    ├── users/         router /apps/{code}/users + service tài khoản (tạo, sửa, khoá, xoá, vai trò toàn app, lời mời)
+    ├── rbac/          router + service loại / quyền / vai trò / chính sách; catalog = chỗ ghi duy nhất
+    ├── access/        engine (kiểm quyền + chính sách), explorer (cây xem được, ai có quyền), schemas dùng chung /service và /my
+    ├── entities/      tạo, sửa, xoá tài nguyên
+    ├── members/       thành viên và lời mời trên tài nguyên, chống leo quyền
+    ├── manifest/      áp dụng manifest
+    ├── service_api/   router /service/* (API key): cửa duy nhất của backend khách
+    ├── my/            router /my/* (JWT người dùng)
+    └── events/        router /apps/{code}/audit + hàm audit()
+```
+
+### Quy ước (bắt buộc khi sửa)
+
+- Mỗi domain: `schemas.py` (Pydantic), `service.py` (nghiệp vụ + SQL), `router.py` nếu có endpoint. **Chỉ router commit**; service không commit.
+- Mọi endpoint (trừ 204) có `response_model`; không trả `dict`/`Any` trần.
+- Route là `def` thường (FastAPI chạy threadpool); kết nối lấy từ pool qua dependency `Db`. Việc chạy ngoài request (khởi động, migrate) dùng `job_session()`.
+- Lỗi chỉ qua `core/exceptions.py` (`BadRequest`, `Unauthorized`, `Forbidden`, `NotFound`, `Conflict`, `Invalid`), dạng `(code, message)`.
+- Domain gọi nhau **qua service, một chiều, không vòng**. Thứ dùng chung hai router (`/service`, `/my`) đặt ở domain (như `access`), router không import chéo nhau.
+- Ghi loại / quyền / vai trò chỉ qua `rbac/catalog.py` (bootstrap, Web Core, manifest cùng dùng); cập nhật động qua `core.db.set_fields`.
+- Quy tắc theo `source` đặt ở `rbac/service.py` (`_only_custom`, `update_type`, `set_role_permissions`); không rải ở router.
+- Mọi thay đổi dữ liệu ghi `audit(db, app_id, actor, "đối_tượng.hành_động", …)`.
+- SQL thuần có tham số (`%s`); không nối chuỗi từ input. Thay đổi schema = file migration mới.
+
+### Cơ chế chính
+
+- **Token**: RS256, khoá ký ở `JWT_KEY_DIR`, xoay khoá bằng `python -m app.core.keys rotate` (giữ `previous.pem`). Refresh token băm, xoay vòng, ân hạn 30 giây.
+- **Kiểm quyền**: `rbac_check` / `list_accessible` (SQL) + `access/engine.py` (chính sách).
+- **API key**: `mx_live_…`, chỉ lưu băm; `last_used_at` cập nhật khi dùng.
+- **Cô lập**: `app_id` trong mọi truy vấn; app lấy từ token (`/my`) hoặc từ key (`/service`), không từ input.
+
+## 4. Web (`web/`)
+
+Next.js 15 App Router, React 19, TypeScript, `output: 'standalone'`. Trang là **client component** lấy dữ liệu bằng TanStack Query; `app/` chỉ giữ routing và layout. Token **không** vào JavaScript: nằm trong cookie HttpOnly, trình duyệt gọi route proxy `/api/*` của chính Next, proxy gắn Bearer rồi chuyển sang Core.
+
+```
+web/
+├── src/
+│   ├── app/                 chỉ routing + layout, giữ mỏng
+│   │   ├── (auth)/          login, signup
+│   │   ├── (dashboard)/     layout (AppShell + AuthProvider), apps, apps/[code]/[tab], profile
+│   │   ├── api/             auth/login|signup|logout (đặt cookie) và [...path] (proxy)
+│   │   └── error.tsx, not-found.tsx, manifest.ts, pwa-icon/
+│   ├── features/            mỗi tính năng tự chứa, khớp domain backend
+│   │   ├── auth/            đăng nhập, đăng ký, hồ sơ, menu người dùng
+│   │   ├── apps/            danh sách, tạo, chi tiết app, tab Tổng quan + Tích hợp (cài đặt, API key)
+│   │   ├── users/           tab Người dùng
+│   │   ├── rbac/            tab Tài nguyên (loại), Vai trò, Quyền, Chính sách
+│   │   └── events/          tab Nhật ký
+│   ├── components/
+│   │   ├── ui/              button, form (Input, Switch…), card, list (List, ListRow), sheet (Drawer, DetailDrawer), row-actions, url-search, query-state (skeleton, lỗi + thử lại, queryGate)
+│   │   └── layout/          app-shell, bottom-tabs (mobile), side-nav (desktop), page-header
+│   ├── lib/                 api-client · env · session · proxy (server) · query-client · query-keys · utils
+│   ├── hooks/               useApiMutation, useDebounce
+│   ├── providers/           QueryProvider, AuthProvider
+│   ├── config/              hằng số, điều hướng (`APP_TABS`)
+│   ├── types/               `api.d.ts` sinh từ OpenAPI + kiểu dùng chung
+│   ├── styles/              `tokens.css` + `globals.css`
+│   └── middleware.ts        chặn trang khi chưa có cookie phiên
+├── tests/                   Vitest (api-client, schemas, utils)
+└── .env.example
+```
+
+Mỗi feature có cùng khuôn: `api.ts` (hàm gọi API) · `schemas.ts` (zod cho form) · `types.ts` (kiểu, lấy từ `api.d.ts`) · `hooks/` (query + mutation) · `components/` · `index.ts` (cửa ra duy nhất).
+
+### Luồng dữ liệu
+
+![Luồng dữ liệu web](images/luong-du-lieu-web.svg)
+
+- **Đọc**: `useXxx(code)` = `useQuery` với khoá `['apps', code, loại]`; `queryGate(...)` hiển thị skeleton / lỗi kèm "Thử lại".
+- **Ghi**: `useApiMutation(fn, [khoá cần làm mới])`; sau khi xong, mọi dữ liệu dưới `['apps', code]` được làm mới. Form kiểm bằng zod (`parseForm`) trước khi gửi.
+- **Phiên**: `/api/auth/login` đổi mật khẩu lấy token rồi đặt cookie `maox_core_at` (hết hạn sớm hơn token 60 giây) và `maox_core_rt`. Proxy thiếu `_at` hoặc bị 401 thì **tự refresh một lần** và gắn cookie mới vào response. Hết phiên → 401 → `api-client` chuyển về `/login`.
+- **Proxy chỉ cho** nhóm `apps` và `me` (`PROXY_PREFIXES`); `login`/`signup`/`logout` có route riêng, `signup` tự gắn `app_code=maox_core`.
+- **Tìm kiếm** (`UrlSearch`) và **mở panel tạo mới** (`?new=1`) nằm trong URL; `page.tsx` (Server Component, mỏng) đọc `searchParams` rồi truyền xuống feature.
+- **Kiểu API**: `npm run gen:api` sinh lại `types/api.d.ts` từ `/openapi.json` khi backend đổi schema; feature lấy kiểu qua `Schemas['TênOut']`.
+- Giờ hiển thị theo múi giờ cố định `Asia/Ho_Chi_Minh`.
+
+### Quy ước giao diện
+
+- `page.tsx`/`layout.tsx` là Server Component, mỏng; mọi thứ cần state/hook là `'use client'` ở feature.
+- Import qua cửa ra của thư mục (`@/features/rbac`, `@/components`, `@/lib`); cấm import sâu vào feature khác. Chiều phụ thuộc: `app → features → components/lib/hooks/config/types`; `apps → users, rbac, events`; `users → rbac`; các feature khác không import ngược. Code chỉ chạy phía server (`lib/env|session|proxy`) lấy qua `@/lib/server`.
+- Không `any`; tên file `kebab-case`; không Tailwind, không thư viện UI; icon `lucide-react`; hai font Lexend và Be Vietnam Pro.
+- Màu, cỡ chữ, khoảng cách chỉ lấy từ biến trong `tokens.css`, spacing theo lưới 4px. Cấm hardcode mã hex.
+- Mẫu tương tác ở [Web Core](02-web-core.md#2-mẫu-giao-diện-dùng-chung). Một file `globals.css` viết **mobile-first**: mặc định là điện thoại (390px), mở rộng bằng `min-width` ở 768px (tablet) và 1024px (desktop: sidebar thay thanh dưới, sheet thành panel phải, menu ⋮ thành popover, công tắc quyền thành ma trận). Danh sách là dòng thẻ dùng chung `List`/`ListRow`, không dùng `<table>`.
+- Chuyển động chỉ dùng `transform`/`opacity`, thời lượng qua token (`--dur`, `--dur-fast`, `--stagger`); bật "giảm chuyển động" thì các token về 0. Không `transform` trên tổ tiên của phần tử `position: fixed` (sheet, menu), vì `fixed` sẽ neo theo tổ tiên đó.
+- Quy tắc làm UI và cách tự chụp ảnh kiểm tra nằm ở `.claude/rules/trvv-ui-rules.md`.
+
+## 5. Cách mở rộng
+
+### Thêm một bảng / cột
+1. Tạo `api/db/migrations/NNNN_ten.sql`.
+2. Cập nhật `schemas.py`, `service.py` của domain; thêm test.
+3. Cập nhật [Dữ liệu](04-du-lieu.md) (mục Bảng).
+
+### Thêm một endpoint
+1. Schema vào `domains/<d>/schemas.py`; logic vào `service.py` (ghi audit nếu đổi dữ liệu); route mỏng vào `router.py` (commit ở đây).
+2. Dùng chung cho `/service` và `/my` → đặt logic ở domain, hai router cùng gọi.
+3. Test trong `tests/`; cập nhật [API](03-api.md) (bảng và mã lỗi).
+
+### Thêm một domain
+Tạo thư mục `domains/<ten>/` với `__init__.py` (xuất `router`), `schemas.py`, `service.py`, `router.py`; thêm vào danh sách router ở `main.py`.
+
+### Thêm một nguồn / quy tắc nguồn
+Sửa ràng buộc `source` bằng migration, `rbac/catalog.py`, và các hàm kiểm tra ở `rbac/service.py`; cập nhật `SOURCE_LABEL` ở `web/src/config/constants.ts`.
+
+### Thêm một tab vào trang app
+Thêm `[path, nhãn]` vào `APP_TABS` (`config/nav.ts`); trong feature phù hợp tạo `api.ts`, hook, `<ten>-tab.tsx`, xuất ở `index.ts`; đăng ký vào `TAB_VIEW` ở `features/apps/components/app-detail.tsx`.
+
+### Thêm một feature web
+Tạo `features/<ten>/` theo khuôn (`api.ts`, `schemas.ts`, `types.ts`, `hooks/`, `components/`, `index.ts`), kiểu lấy từ `Schemas[...]` sau khi chạy `npm run gen:api`.
+
+### Thêm thuộc tính điều kiện chính sách
+Thêm vào `Rule.attr` (`rbac/schemas.py`) và `_rule` (`access/engine.py`) kèm test thuần ở `test_engine.py`.
+
+## 6. Kiểm thử
+
+| File | Phủ |
+|---|---|
+| `test_auth` | đăng ký/đăng nhập, JWKS, refresh xoay vòng + ân hạn + dùng lại, đăng xuất, đổi mật khẩu, xoay khoá |
+| `test_apps` | tạo app, bootstrap, API key, quyền Core, mô tả quyền |
+| `test_rbac` | loại, quyền, vai trò, chính sách, Super User |
+| `test_engine` | điều kiện chính sách (thuần, không DB) |
+| `test_service` | `/service/*`: CRUD tài nguyên, luật loại cha, cô lập giữa app, kiểm phiên |
+| `test_members` | cây xem được (`visible`), ai có quyền (`access`), đổi vai trò, chống leo quyền |
+| `test_manifest` | version tăng dần (bằng/nhỏ hơn thì bỏ qua), mục trùng bị bỏ qua, đọc lại manifest, bỏ mục, mục do manifest chỉ đọc |
+| `test_my` | `/my/*` |
+| `test_explorer` | duyệt cây, quyền kế thừa theo vai trò |
+| `test_users_audit` | quản lý người dùng, nhật ký, cô lập giữa app |
+| `test_migrate` | chạy một lần, idempotent, nâng cấp DB cũ |
+
+Quy tắc: mọi thay đổi hành vi kèm test; test chạy trên Postgres thật, không mock DB.
+
+## 7. Triển khai
+
+- Một image API (`python:3.12-slim`, uvicorn) + một image web (Next standalone) + Postgres. Khoá ký phải nằm trên volume bền (`/keys`).
+- Chạy nhiều instance API được: migration tuần tự nhờ advisory lock, API không giữ trạng thái trong bộ nhớ ngoài pool.
+- Đặt reverse proxy (TLS, rate limit đăng nhập) phía trước; `COOKIE_SECURE=1` cho web.
+- Xoay khoá ký: `python -m app.core.keys rotate` rồi khởi động lại API; token cũ còn hợp lệ trong 1 TTL nhờ `previous.pem`.

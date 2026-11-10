@@ -1,3 +1,5 @@
+from datetime import datetime
+
 from pydantic import BaseModel, Field
 
 from ...core.schemas import Out
@@ -29,15 +31,28 @@ class ManifestRole(BaseModel):
 
 
 class ManifestIn(BaseModel):
-    version: str = Field(default="", max_length=64)
+    version: int = Field(ge=1, le=99999)  # tăng dần; không lớn hơn bản đã áp dụng thì bỏ qua cả manifest
     resource_types: list[ManifestType] = []
     permissions: list[ManifestPerm] = []
     roles: list[ManifestRole] = []
 
 
-class ManifestOut(Out):
+class ManifestResult(Out):
     created: list[str]
     updated: list[str]
     archived: list[str]
     removed: list[str]
     kept: list[str]  # vai trò không còn trong manifest nhưng đang được gán nên giữ lại
+    skipped: list[str]  # trùng mã với mục có sẵn / tạo tay: bỏ qua, không ghi đè
+
+
+class ManifestOut(ManifestResult):
+    applied: bool  # false: version không tăng so với bản đã áp dụng, không thay đổi gì
+    version: int  # version đang áp dụng
+
+
+class ManifestStateOut(Out):
+    version: int | None
+    applied_at: datetime | None
+    body: ManifestIn | None
+    result: ManifestResult | None

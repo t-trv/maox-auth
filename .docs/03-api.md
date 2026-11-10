@@ -1,0 +1,191 @@
+# API
+
+Đặc tả HTTP của Core. Gốc `http://<host>:8010/api/v1`. Schema máy đọc được ở `/openapi.json`, giao diện thử ở `/docs` của API.
+
+## 1. Quy ước chung
+
+| Mục | Quy định |
+|---|---|
+| Định dạng | JSON, UTF-8, thời gian ISO-8601 |
+| Lỗi | Luôn `{"detail": {"code": "MÃ_LỖI", "message": "…"}}`, kể cả lỗi validate (`VALIDATION_ERROR`, 422) và 404 |
+| Mã HTTP | 400 sai yêu cầu · 401 chưa/không xác thực · 403 không đủ quyền · 404 không thấy · 409 xung đột · 422 dữ liệu sai |
+| Không lộ tồn tại | Không có quyền xem tài nguyên → 404; xem được mà thiếu quyền thao tác → 403 |
+| Xoá | 204, không thân |
+| Health | `GET /health` (ngoài `/api/v1`) |
+| Khoá công khai | `GET /.well-known/jwks.json` (cũng ở `/api/v1/.well-known/jwks.json`) |
+
+### Ba kiểu xác thực
+
+| Kiểu | Header | Nhóm |
+|---|---|---|
+| JWT người dùng | `Authorization: Bearer <access_token>` | `/auth`, `/me`, `/my` |
+| JWT tài khoản Core | như trên, claim `app = maox_core` | `/apps/{code}/…` (nếu không phải Core → 403 `CORE_ONLY`) |
+| API key | `Authorization: Bearer mx_live_…` | `/service/*` |
+
+App `paused` → mọi đăng nhập và API key của app bị từ chối (403 `APP_PAUSED`).
+
+### JWT
+
+RS256, ký bằng khoá trong `JWT_KEY_DIR`; công khai qua JWKS (có `kid`). Claim: `iss`, `aud` = `app`, `sub` = user id, `app` = app code, `sid` = id phiên, `iat`, `exp`, `email`/`username`. TTL mặc định 60 phút, mỗi app đặt thấp hơn được (`access_ttl_minutes`). Mỗi request, Core còn kiểm phiên chưa thu hồi và user còn `active`; backend khách tự verify bằng JWKS thì dùng [`/service/sessions/check`](#4-service-api-service) cho thao tác nhạy cảm.
+
+Refresh token xoay vòng: mỗi lần refresh nhận token mới; token cũ còn dùng được `REFRESH_GRACE_SECONDS` (30) để hai tab không lỗi; dùng lại sau đó = bị lộ → thu hồi cả phiên. Hạn trượt 30 ngày, tuyệt đối 90 ngày.
+
+## 2. Người dùng: `/auth`, `/me`
+
+| Phương thức | Đường dẫn | Thân | Kết quả |
+|---|---|---|---|
+| `POST` | `/auth/signup` | `{app_code, email, password≥8, name?, org?}` | 201 `{user_id, tenant_entity_id?}`. `org` chỉ dùng cho `maox_core` (tạo tổ chức). Tự nhận lời mời đang chờ theo email |
+| `POST` | `/auth/login` | `{app_code, login, password}` (`login` = email hoặc username) | `{access_token, token_type, expires_in, refresh_token, must_change_password}`. Sai → 401 `LOGIN_FAILED`; khoá → 403 `ACCOUNT_LOCKED` |
+| `POST` | `/auth/refresh` | `{refresh_token}` | cặp token mới |
+| `POST` | `/auth/logout` | `{refresh_token?}` | 204, thu hồi phiên |
+| `GET` | `/me` | | Hồ sơ (kèm tổ chức với `maox_core`) |
+| `POST` | `/me/password` | `{old_password, new_password}` | 204, đăng xuất các phiên khác. Sai mật khẩu cũ → 400 `PASSWORD_WRONG` |
+
+## 3. Người dùng của app: `/my/*`
+
+Dành cho app chạy ở trình duyệt, không backend, không API key. App lấy từ token; mọi thao tác kiểm quyền của chính người gọi.
+
+| Phương thức | Đường dẫn | Quyền cần | Mô tả |
+|---|---|---|---|
+| `GET` | `/my/resource-types` | – | Loại tài nguyên của app |
+| `GET` | `/my/roles` | – | Vai trò của app (cho ô chọn khi mời) |
+| `GET` | `/my/entities` | – | Cây mình xem được: nút kèm `caps {update, delete, invite}`; cả cây kèm `creatable` (loại tạo được bên trong) và `root_types` |
+| `POST` | `/my/entities` | `<loại>:create` trên cha | `{type, name, parent_id?, attrs?}`. Không `parent_id` = nút gốc: ai cũng tạo được (loại container, không giới hạn cha); người tạo thành chủ và nhận `admin` |
+| `GET` | `/my/entities/{id}` | `<loại>:view` | Một tài nguyên kèm `path` từ gốc |
+| `PATCH` | `/my/entities/{id}` | `<loại>:update` | `{name?, attrs?}` |
+| `DELETE` | `/my/entities/{id}` | `<loại>:delete` | Xoá cùng con cháu |
+| `GET` | `/my/entities/{id}/access` | `<loại>:view` | Ai có quyền: trực tiếp, kế thừa (kèm nơi gán), lời mời chờ |
+| `POST` | `/my/entities/{id}/members` | `user:invite` | `{email, role_code}` → `{kind: member\|invitation}` |
+| `PATCH` | `/my/entities/{id}/members/{member_id}` | `user:invite` | `{role_code}` |
+| `DELETE` | `/my/entities/{id}/members/{member_id}` | `user:invite` | Gỡ thành viên / huỷ lời mời |
+
+Mời và đổi vai trò áp [chống leo quyền](01-mo-hinh.md#6-chống-leo-quyền).
+
+## 4. Service API: `/service/*`
+
+Cho backend của app khách, xác thực bằng API key. Key chỉ chạm được dữ liệu của app sở hữu nó. Service là "người có toàn quyền" trong app, nên backend khách **phải tự kiểm quyền người dùng** (`/service/check`) trước khi gọi các endpoint ghi.
+
+### Kiểm quyền
+
+| Phương thức | Đường dẫn | Thân → kết quả |
+|---|---|---|
+| `GET` | `/service/whoami` | → `{app_code, key_id}` |
+| `POST` | `/service/check` | `{user_id, action, entity_id?, context?}` → `{allowed}` |
+| `POST` | `/service/check/batch` | `{user_id, checks:[{action, entity_id?}] (1–500), context?}` → `{results:[bool]}` đúng thứ tự |
+| `POST` | `/service/accessible` | `{user_id, action, type?, context?}` → `{entity_ids}` |
+| `POST` | `/service/sessions/check` | `{user_id, session_id}` (`sid` của token) → `{active}` |
+
+`action` là mã quyền `<loại>:<hành động>`; `context` = `{ip?, time?}` để đánh giá [chính sách](01-mo-hinh.md#5-chính-sách). Quy ước cho backend khách: thiếu quyền thao tác → trả 403; thiếu quyền xem → 404.
+
+### Danh mục và manifest
+
+| Phương thức | Đường dẫn | Mô tả |
+|---|---|---|
+| `PUT` | `/service/manifest` | Nộp manifest ([mục 5](#5-manifest)) |
+| `GET` | `/service/types` | Loại tài nguyên |
+| `GET` | `/service/roles` | Vai trò kèm quyền |
+
+### Tài nguyên và thành viên
+
+| Phương thức | Đường dẫn | Mô tả |
+|---|---|---|
+| `POST` | `/service/entities` | `{type, name, parent_id?, attrs?, owner_user_id?}`; nút gốc có `owner_user_id` → người đó thành chủ + `admin` |
+| `GET`, `PATCH`, `DELETE` | `/service/entities/{id}` | Xem, đổi `name`/`attrs`, xoá cùng cây con |
+| `POST` | `/service/entities/visible` | `{user_id, context?}` → cây xem được kèm `caps`, `creatable`, `root_types` (một lệnh, cho màn quản lý) |
+| `GET` | `/service/entities/{id}/access` | Ai có quyền trên nút |
+| `GET`, `POST` | `/service/entities/{id}/members` | Xem; thêm `{email, role_code, by_user_id?}` |
+| `PATCH`, `DELETE` | `/service/entities/{id}/members/{member_id}` | Đổi vai trò `{role_code, by_user_id?}`; gỡ |
+
+`by_user_id`: người đang thao tác. Có → Core kiểm `user:invite` và chống leo quyền (403 `ROLE_ESCALATION`); không → service tự chịu trách nhiệm.
+
+Tạo tài nguyên có dữ liệu nghiệp vụ: (1) `POST /service/entities` lấy `entity_id`; (2) ghi dòng nghiệp vụ vào CSDL riêng kèm `entity_id`; (3) lỗi ở bước 2 thì `DELETE /service/entities/{id}`.
+
+### Tài khoản
+
+Cho tài khoản nội bộ không email (đăng nhập bằng `username`).
+
+| Phương thức | Đường dẫn | Mô tả |
+|---|---|---|
+| `POST` | `/service/users` | `{email? \| username?, password≥8, name?, must_change_password?}` (cần ít nhất email hoặc username; trùng → 409 `EMAIL_TAKEN`/`USERNAME_TAKEN`) |
+| `GET` | `/service/users/{id}` | Xem |
+| `PATCH` | `/service/users/{id}` | `name`, `status` (`active`\|`locked`), `is_superuser`, `password` (đặt lại), `must_change_password`. Khoá hoặc đặt lại mật khẩu đăng xuất mọi phiên |
+| `DELETE` | `/service/users/{id}` | Xoá |
+
+## 5. Manifest
+
+Backend khách gửi mỗi lần khởi động. `version` là **số nguyên 1–99999**, tăng dần: lớn hơn bản đã áp dụng thì áp dụng (cập nhật theo manifest), **bằng hoặc nhỏ hơn thì bỏ qua cả manifest** (`applied: false`, không đổi gì). Muốn đổi manifest thì tăng `version`.
+
+```
+PUT /api/v1/service/manifest      Authorization: Bearer mx_live_…
+```
+```json
+{
+  "version": 1,
+  "resource_types": [
+    {"code": "product", "name": "Sản phẩm", "parents": ["space"],
+     "attr_schema": [{"key": "price", "label": "Giá"}]}
+  ],
+  "permissions": [
+    {"type": "product", "action": "view", "name": "Xem sản phẩm", "description": "Xem danh sách và chi tiết"}
+  ],
+  "roles": [
+    {"code": "cashier", "name": "Thu ngân", "permissions": ["space:view", "product:view"]}
+  ]
+}
+```
+
+| Trường | Quy tắc |
+|---|---|
+| `resource_types[]` | `code`, `name`, `parents` (loại cha hợp lệ; mã phải tồn tại → 422 `MANIFEST_PARENT_UNKNOWN`), `attr_schema` |
+| `permissions[]` | `type` phải tồn tại; mã sinh ra `type:action`; `description` tuỳ chọn, đổi/bỏ được qua lần nộp sau → 422 `MANIFEST_PERMISSION_UNKNOWN` nếu tham chiếu sai |
+| `roles[]` | `permissions` là danh sách mã đã tồn tại |
+
+Phản hồi: `applied`, `version` (đang áp dụng), `created`, `updated`, `archived`, `removed`, `kept`, `skipped` (trùng mục có sẵn/tạo tay nên bỏ qua) — các danh sách dạng `loại:mã`. Core lưu manifest, kết quả và thời điểm của bản mới nhất; Web Core đọc qua `GET /apps/{code}/manifest`.
+
+Quy tắc:
+- Mục tạo ra có `source = manifest`: Core hiển thị nhãn Manifest, không cho sửa/xoá tay (409 `TYPE_MANAGED`, `ROLE_MANAGED`, `PERMISSION_MANAGED`); loại vẫn ngừng dùng được.
+- Trùng mã với mục `builtin`/`custom` → bỏ qua (`skipped`), không ghi đè, không lỗi. Được thêm quyền mới vào loại có sẵn (ví dụ `space:export`).
+- Bỏ mục khỏi manifest: loại → `archived`; quyền → xoá; vai trò → xoá, trừ khi đang được gán thì giữ (`kept`).
+- `admin` tự nhận mọi quyền mới.
+- Ghi audit `manifest.apply`.
+
+## 6. Quản trị: `/apps/{code}/…`
+
+Dùng bởi Web Core, JWT tài khoản Core. Đọc cần `app:view`, ghi cần `app:configure` (xem [Web Core](02-web-core.md#6-quyền-quản-trị-trên-core)).
+
+| Nhóm | Phương thức & đường dẫn |
+|---|---|
+| App | `GET /apps` · `POST /apps` `{code, name, description?, tenant_id?}` · `GET\|PATCH\|DELETE /apps/{code}` (`PATCH`: `name`, `description`, `status`, `access_ttl_minutes`) |
+| API key | `GET /apps/{code}/keys` · `POST …/keys` `{name}` (trả `key` đầy đủ một lần) · `DELETE …/keys/{key_id}` |
+| Người dùng | `GET /apps/{code}/users` · `PATCH …/users/{id}` `{status?, is_superuser?}` · `PUT …/users/{id}/role` `{role_code\|null}` |
+| Loại | `GET\|POST /apps/{code}/types` · `PATCH\|DELETE …/types/{type_code}` (`PATCH`: `name`, `description`, `allowed_parent_types`, `attr_schema`, `archived`) |
+| Quyền | `GET\|POST …/permissions` `{type_code, action, name, description?}` · `DELETE …/permissions/{code}` |
+| Vai trò | `GET\|POST …/roles` `{code, name, description?, permissions?}` · `PUT …/roles/{code}/permissions` `{permissions}` · `DELETE …/roles/{code}` |
+| Chính sách | `GET\|POST …/policies` · `PATCH …/policies/{id}` `{enabled}` · `DELETE …/policies/{id}` |
+| Nhật ký | `GET …/audit?limit=100` |
+| Manifest | `GET …/manifest` → `{version, applied_at, body, result}` (null khi chưa nhận) |
+
+Quy tắc theo nguồn: chỉ mục `custom` xoá được (409 `*_MANAGED` nếu không phải); quyền của vai trò `manifest` không sửa được (409 `ROLE_MANAGED`); quyền của `admin` không sửa được (409 `ROLE_ADMIN_FIXED`).
+
+## 7. Mã lỗi
+
+| HTTP | Mã |
+|---|---|
+| 400 | `PASSWORD_WRONG`, `NO_TENANT` |
+| 401 | `TOKEN_MISSING`, `TOKEN_INVALID`, `SESSION_ENDED`, `LOGIN_FAILED`, `API_KEY_MISSING`, `API_KEY_INVALID` |
+| 403 | `FORBIDDEN`, `ROLE_ESCALATION`, `CORE_ONLY`, `APP_PAUSED`, `ACCOUNT_LOCKED` |
+| 404 | `NOT_FOUND`, `APP_NOT_FOUND`, `ENTITY_NOT_FOUND`, `USER_NOT_FOUND`, `MEMBER_NOT_FOUND`, `POLICY_NOT_FOUND`, `API_KEY_NOT_FOUND` |
+| 409 | `APP_CODE_TAKEN`, `EMAIL_TAKEN`, `USERNAME_TAKEN`, `TYPE_EXISTS`, `TYPE_IN_USE`, `TYPE_MANAGED`, `ROLE_EXISTS`, `ROLE_MANAGED`, `ROLE_ADMIN_FIXED`, `PERMISSION_EXISTS` |
+| 422 | `VALIDATION_ERROR`, `TYPE_UNKNOWN`, `TYPE_ARCHIVED`, `PARENT_UNKNOWN`, `PARENT_REQUIRED`, `PARENT_NOT_ALLOWED`, `ROLE_UNKNOWN`, `PERMISSION_UNKNOWN`, `POLICY_SUBJECT`, `POLICY_TARGET`, `MANIFEST_PARENT_UNKNOWN`, `MANIFEST_PERMISSION_UNKNOWN` |
+
+Thêm mã mới: khai báo ở service bằng `Conflict("MÃ", "…")` v.v. (xem [Kiến trúc](05-kien-truc.md)) và bổ sung bảng này.
+
+## 8. Tích hợp một ứng dụng: các bước
+
+1. Web Core: tạo app, lấy `app code`; (nếu có backend) tạo API key.
+2. Backend đặt `MAOX_URL`, `MAOX_APP_CODE`, `MAOX_API_KEY`; khởi động thì `PUT /service/manifest` (thử lại nếu Core chưa sẵn sàng).
+3. Người dùng đăng nhập thẳng với Core (`/auth/login` kèm `app_code`), web giữ token ở cookie HttpOnly.
+4. Mỗi request: backend verify JWT bằng JWKS (cache theo `kid`, tải lại khi gặp `kid` lạ; kiểm `exp` và `app == MAOX_APP_CODE`, sai → 403), lấy `sub` làm `user_id`.
+5. Thao tác cần quyền: `/service/check` hoặc `/check/batch`; danh sách: `/service/accessible` hay `/entities/visible`. Thao tác nhạy cảm: thêm `/service/sessions/check`.
+
+App chỉ có giao diện trình duyệt: bỏ bước 1 (key) và 2, dùng `/my/*` ([maox-demo](../../maox-auth-demo/docs/README.md)).

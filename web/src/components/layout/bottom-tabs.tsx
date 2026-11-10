@@ -1,0 +1,19 @@
+'use client'
+
+import Link from 'next/link'
+import { usePathname } from 'next/navigation'
+import { ICON_STROKE, NAV, isNavActive } from '@/config'
+
+/** Điện thoại/tablet: thanh điều hướng dưới cùng (ẩn từ 1024px, nơi sidebar thay thế). */
+export function BottomTabs() {
+  const path = usePathname()
+  return (
+    <nav className="tabbar" aria-label="Điều hướng chính">
+      {NAV.map(({ to, label, icon: Glyph }) => (
+        <Link key={to} href={to} className={`tab-link ${isNavActive(path, to) ? 'active' : ''}`} aria-current={isNavActive(path, to) ? 'page' : undefined}>
+          <Glyph size={22} strokeWidth={ICON_STROKE} aria-hidden /><span>{label}</span>
+        </Link>
+      ))}
+    </nav>
+  )
+}

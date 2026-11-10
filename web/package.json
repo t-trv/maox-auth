@@ -5,18 +5,24 @@
     "dev": "SESSION_NAME=maox_core next dev -p 5180",
     "build": "next build",
     "start": "SESSION_NAME=maox_core next start -p 5180",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "gen:api": "openapi-typescript ${API_URL:-http://localhost:8010}/openapi.json -o src/types/api.d.ts",
+    "test": "vitest run"
   },
   "dependencies": {
+    "@tanstack/react-query": "^5.107.1",
+    "lucide-react": "^0.468.0",
     "next": "^15.5.0",
     "react": "^19.1.0",
     "react-dom": "^19.1.0",
-    "lucide-react": "^0.468.0"
+    "zod": "^4.6.7"
   },
   "devDependencies": {
     "@types/node": "^22.0.0",
     "@types/react": "^19.1.0",
     "@types/react-dom": "^19.1.0",
-    "typescript": "~5.9.0"
+    "openapi-typescript": "^7.13.0",
+    "typescript": "~5.9.0",
+    "vitest": "^5.1.0"
   }
 }

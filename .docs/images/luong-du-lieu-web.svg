@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 820 190" role="img" aria-label="Luồng dữ liệu web: Component qua hook, api-client, route proxy Next rồi tới Core API">
+<style>text{font-family:"Be Vietnam Pro","Segoe UI",Arial,sans-serif;fill:#17181a}.t{font-size:14px;font-weight:600}.s{font-size:12px;fill:#5f6368}.l{font-size:11px;fill:#5f6368}.b{fill:#fff;stroke:#b9bdc4;stroke-width:1.2}.k{fill:#17181a;stroke:#17181a}.k text{fill:#fff}.a{stroke:#17181a;stroke-width:1.4;fill:none;marker-end:url(#h)}.p{stroke:#8a8f98;stroke-width:1.4;fill:none}</style><defs><marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#17181a"/></marker></defs>
+<rect width="820" height="190" rx="8" fill="#f6f7f9"/>
+<g class="b"><rect x="20" y="40" width="120" height="52" rx="6"/><rect x="240" y="40" width="120" height="52" rx="6"/><rect x="460" y="40" width="120" height="52" rx="6"/></g>
+<rect class="k" x="680" y="40" width="120" height="52" rx="6"/>
+<text x="80" y="70" text-anchor="middle" class="t">Component</text><text x="300" y="70" text-anchor="middle" class="t">lib/api-client</text><text x="520" y="62" text-anchor="middle" class="t">Route proxy</text><text x="520" y="80" text-anchor="middle" class="s">Next</text><text x="740" y="70" text-anchor="middle" class="t" style="fill:#fff">Core API</text>
+<path class="a" d="M140 66H238"/><path class="a" d="M360 66H458"/><path class="a" d="M580 66H678"/>
+<text x="189" y="56" text-anchor="middle" class="l">hook</text><text x="189" y="88" text-anchor="middle" class="l">TanStack Query</text>
+<text x="409" y="56" text-anchor="middle" class="l">fetch /api/…</text><text x="629" y="56" text-anchor="middle" class="l">Bearer</text>
+<path class="p" d="M520 130V94" style="marker-end:url(#h)"/><text x="520" y="150" text-anchor="middle" class="s">cookie HttpOnly (_at, _rt)</text>
+</svg>

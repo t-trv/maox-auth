@@ -1,6 +1,6 @@
 /* Tiêu chuẩn giao diện Maox — nơi DUY NHẤT quy định màu, chữ, bo góc, khoảng cách, bóng, kích thước.
    Muốn đổi phong cách: chỉ sửa file này. globals.css chỉ được dùng biến, không viết số/mã màu riêng.
-   Phong cách: sạch, tối giản. Nền xám nhạt, thẻ trắng bo lớn, không viền; nhấn bằng đen than. */
+   Phong cách: app quản trị, tối giản. Nền xám nhạt, khối trắng viền mảnh, bo góc nhỏ, nhấn bằng đen than. */
 
 :root {
   /* màu nền */
@@ -11,7 +11,7 @@
 
   /* chữ */
   --ink: #17181a;
-  --muted: #7d8187;
+  --muted: #5f6368;        /* đạt tương phản AA trên nền trắng và xám nhạt */
   --on-ink: #ffffff;       /* chữ trên nền đen */
 
   /* trạng thái */
@@ -33,10 +33,11 @@
   --text-2xl: 28px;
 
   /* bo góc */
-  --radius-lg: 12px;       /* thẻ lớn, panel */
-  --radius: 10px;          /* thẻ thường, dòng danh sách */
-  --radius-sm: 8px;       /* ô nhập, menu */
-  --radius-pill: 999px;    /* nút, pill, nút tròn */
+  --radius-xl: 8px;        /* khối danh sách, thẻ, sheet */
+  --radius-lg: 8px;        /* panel */
+  --radius: 6px;           /* nút, ô nhập, tab, menu */
+  --radius-sm: 4px;        /* nhãn trạng thái */
+  --radius-pill: 999px;    /* chỉ cho công tắc */
 
   /* khoảng cách */
   --space-1: 4px;
@@ -54,20 +55,32 @@
   --sidebar-w: 232px;
   --page-w: 1200px;
   --drawer-w: 420px;
-  --tabbar-h: 56px;        /* thanh điều hướng dưới (mobile) */
+  --tabbar-h: 64px;        /* thanh điều hướng dưới (mobile) */
+  --row-h: 56px;           /* chiều cao dòng danh sách (mobile) */
+  --switch-w: 48px;
+  --switch-h: 28px;
+  --matrix-col: 96px;      /* cột vai trò trong bảng quyền (desktop) */
+  --sheet-h: 90dvh;        /* chiều cao tối đa bottom sheet */
+  --tap-min: 44px;         /* vùng chạm tối thiểu (mobile) */
   --topbar-h: 56px;        /* thanh trên (mobile) */
 
   /* bóng */
   --shadow-pop: 0 8px 28px rgba(23, 24, 26, 0.1);   /* dropdown, menu */
   --shadow-panel: -8px 0 28px rgba(23, 24, 26, 0.08);
 
-  /* điểm gãy (tham chiếu; media query phải ghi số trực tiếp) */
-  /* 899px: sidebar → thanh dưới · 639px: bảng → thẻ */
+  /* điểm gãy (tham chiếu; media query phải ghi số trực tiếp, chỉ dùng min-width) */
+  /* 768px: tablet (hiện chữ nút thêm, lưới 2 cột) · 1024px: desktop (sidebar thay bottom tab) */
 
   /* chuyển động */
-  --ease: cubic-bezier(0.22, 1, 0.36, 1);
-  --dur-fast: 0.15s;       /* đổi trạng thái nhỏ */
-  --dur: 0.25s;            /* hiện/ẩn, trượt */
+  --ease: cubic-bezier(0.32, 0.72, 0, 1);       /* vào: nhanh rồi dừng êm */
+  --ease-in: cubic-bezier(0.4, 0, 0.8, 0.4);   /* ra: chậm rồi nhanh dần */
+  --ease-bounce: cubic-bezier(0.34, 1.56, 0.64, 1);   /* nảy nhẹ khi nhả (phản hồi chạm) */
+  --dur-fast: 0.2s;        /* đổi trạng thái nhỏ */
+  --dur: 0.32s;            /* hiện/ẩn, đóng sheet */
+  --dur-slow: 0.48s;       /* mở sheet, nền mờ, chuyển trang */
+  --stagger: 50ms;         /* độ trễ giữa các dòng khi danh sách hiện */
+  --dur-pulse: 1.4s;       /* skeleton */
+  --dur-spin: 0.8s;        /* spinner */
 
   /* lớp xếp chồng */
   --z-sidebar: 20;
@@ -75,4 +88,12 @@
   --z-dropdown: 46;
   --z-drawer: 50;
   --z-toast: 60;
+}
+
+@media (min-width: 1024px) {
+  :root { --row-h: 52px; }   /* desktop gọn hơn */
+}
+
+@media (prefers-reduced-motion: reduce) {
+  :root { --dur: 0s; --dur-slow: 0s; --dur-fast: 0s; --stagger: 0s; --dur-pulse: 0s; --dur-spin: 0s; }
 }

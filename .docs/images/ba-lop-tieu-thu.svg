@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 860 300" role="img" aria-label="Ba lớp tiêu thụ: người dùng cuối, backend app khách và chủ ứng dụng cùng gọi Core API rồi tới PostgreSQL">
+<style>text{font-family:"Be Vietnam Pro","Segoe UI",Arial,sans-serif;fill:#17181a}.t{font-size:14px;font-weight:600}.s{font-size:12px;fill:#5f6368}.l{font-size:11px;fill:#5f6368}.b{fill:#fff;stroke:#b9bdc4;stroke-width:1.2}.k{fill:#17181a;stroke:#17181a}.k text{fill:#fff}.a{stroke:#17181a;stroke-width:1.4;fill:none;marker-end:url(#h)}.p{stroke:#8a8f98;stroke-width:1.4;fill:none}</style><defs><marker id="h" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#17181a"/></marker></defs>
+<rect width="860" height="300" rx="8" fill="#f6f7f9"/>
+<g class="b"><rect x="20" y="36" width="140" height="48" rx="6"/><rect x="200" y="36" width="150" height="48" rx="6"/><rect x="200" y="126" width="150" height="48" rx="6"/><rect x="20" y="216" width="140" height="48" rx="6"/><rect x="200" y="216" width="150" height="48" rx="6"/></g>
+<rect class="k" x="540" y="30" width="120" height="240" rx="6"/><text x="600" y="156" text-anchor="middle" class="t" style="fill:#fff">Core API</text>
+<rect class="k" x="720" y="126" width="120" height="48" rx="6"/><text x="780" y="155" text-anchor="middle" class="t" style="fill:#fff">PostgreSQL</text>
+<text x="90" y="65" text-anchor="middle" class="t">Người dùng cuối</text><text x="275" y="65" text-anchor="middle" class="t">App khách</text>
+<text x="275" y="155" text-anchor="middle" class="t">Backend app khách</text>
+<text x="90" y="245" text-anchor="middle" class="t">Chủ ứng dụng</text><text x="275" y="245" text-anchor="middle" class="t">Web Core</text>
+<path class="a" d="M160 60H198"/><path class="a" d="M350 60H538"/><path class="a" d="M350 150H538"/><path class="a" d="M160 240H198"/><path class="a" d="M350 240H538"/><path class="a" d="M660 150H718"/>
+<text x="444" y="50" text-anchor="middle" class="l">/api/v1/auth, /my</text><text x="444" y="78" text-anchor="middle" class="l">JWT người dùng</text>
+<text x="444" y="140" text-anchor="middle" class="l">/api/v1/service</text><text x="444" y="168" text-anchor="middle" class="l">API key</text>
+<text x="444" y="230" text-anchor="middle" class="l">/api/v1/apps/{code}/…</text><text x="444" y="258" text-anchor="middle" class="l">JWT tài khoản Core</text>
+</svg>

@@ -1,0 +1,16 @@
+import { z } from 'zod'
+
+/** Cấu hình phía server. Phải đọc từng `process.env.X` (không truyền cả object) để middleware (edge) được thay giá trị lúc build. */
+const schema = z.object({
+  API_URL: z.string().url(),
+  SESSION_NAME: z.string().min(1),
+  COOKIE_SECURE: z.enum(['0', '1']),
+})
+
+export const env = schema.parse({
+  API_URL: process.env.API_URL ?? 'http://localhost:8010',
+  SESSION_NAME: process.env.SESSION_NAME ?? 'maox_core',
+  COOKIE_SECURE: process.env.COOKIE_SECURE === '1' ? '1' : '0',
+})
+
+export const COOKIE = { access: `${env.SESSION_NAME}_at`, refresh: `${env.SESSION_NAME}_rt` } as const

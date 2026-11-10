@@ -1,26 +1,36 @@
-"""App service nộp manifest (loại tài nguyên, quyền, vai trò) lên auth. Idempotent: gửi lại nhiều lần cho cùng kết quả.
-Chỉ đụng các mục source='manifest'; mục có sẵn / tạo tay trùng mã -> báo xung đột. Không commit: router commit."""
+"""App service nộp manifest (loại tài nguyên, quyền, vai trò) lên auth. Có version số nguyên: không lớn hơn bản đã áp dụng
+thì bỏ qua cả manifest. Chỉ đụng các mục source='manifest'; mục có sẵn / tạo tay trùng mã thì bỏ qua (ghi vào `skipped`).
+Không commit: router commit."""
 
 from psycopg import Connection
 from psycopg.types.json import Jsonb
 
-from ...core.exceptions import Conflict, Invalid
+from ...core.exceptions import Invalid
 from ..events.service import audit
 from ..rbac import catalog
 from .schemas import ManifestIn
 
 
-def _clash(kind: str, code: str, source: str) -> Conflict:
-    return Conflict("MANIFEST_CONFLICT", f"{kind} '{code}' đã có (nguồn: {source}), manifest không ghi đè được")
+KEYS = ("created", "updated", "archived", "removed", "kept", "skipped")
 
 
 def apply(db: Connection, app_id, body: ManifestIn) -> dict:
-    out: dict[str, list[str]] = {k: [] for k in ("created", "updated", "archived", "removed", "kept")}
+    current = db.execute("SELECT manifest_version FROM apps WHERE id = %s FOR UPDATE", (app_id,)).fetchone()["manifest_version"]
+    if current is not None and body.version <= current:
+        return {**{k: [] for k in KEYS}, "applied": False, "version": current}
+    out: dict[str, list[str]] = {k: [] for k in KEYS}
     _types(db, app_id, body, out)
     _perms(db, app_id, body, out)
     _roles(db, app_id, body, out)
+    db.execute("UPDATE apps SET manifest_version = %s, manifest_body = %s, manifest_result = %s, manifest_at = now() WHERE id = %s",
+               (body.version, Jsonb(body.model_dump(mode="json")), Jsonb(out), app_id))
     audit(db, app_id, None, "manifest.apply", "app", app_id, after={"version": body.version, **{k: len(v) for k, v in out.items()}})
-    return out
+    return {**out, "applied": True, "version": body.version}
+
+
+def state(db: Connection, app_id) -> dict:
+    r = db.execute("SELECT manifest_version, manifest_at, manifest_body, manifest_result FROM apps WHERE id = %s", (app_id,)).fetchone()
+    return {"version": r["manifest_version"], "applied_at": r["manifest_at"], "body": r["manifest_body"], "result": r["manifest_result"]}
 
 
 def _types(db: Connection, app_id, body: ManifestIn, out: dict) -> None:
@@ -36,7 +46,7 @@ def _types(db: Connection, app_id, body: ManifestIn, out: dict) -> None:
                              parents=t.parents, schema=schema)
             out["created"].append(f"type:{t.code}")
         elif row["source"] != "manifest":
-            raise _clash("Loại", t.code, row["source"])
+            out["skipped"].append(f"type:{t.code}")
         else:
             db.execute("""UPDATE resource_types SET name = %s, description = %s, is_container = %s, allowed_parent_types = %s,
                           attr_schema = %s, archived_at = NULL WHERE id = %s""", (t.name, t.description, t.is_container, t.parents, Jsonb(schema), row["id"]))
@@ -57,7 +67,7 @@ def _perms(db: Connection, app_id, body: ManifestIn, out: dict) -> None:
             catalog.add_perm(db, app_id, "manifest", code, p.name, p.description)
             out["created"].append(f"permission:{code}")
         elif row["source"] != "manifest":
-            raise _clash("Quyền", code, row["source"])
+            out["skipped"].append(f"permission:{code}")
         else:
             db.execute("UPDATE permissions SET name = %s, description = %s WHERE id = %s", (p.name, p.description, row["id"]))
             out["updated"].append(f"permission:{code}")
@@ -79,7 +89,8 @@ def _roles(db: Connection, app_id, body: ManifestIn, out: dict) -> None:
             rid = catalog.add_role(db, app_id, "manifest", r.code, r.name, r.description)["id"]
             out["created"].append(f"role:{r.code}")
         elif row["source"] != "manifest":
-            raise _clash("Vai trò", r.code, row["source"])
+            out["skipped"].append(f"role:{r.code}")
+            continue
         else:
             rid = row["id"]
             db.execute("UPDATE roles SET name = %s, description = %s WHERE id = %s", (r.name, r.description, rid))

@@ -2,6 +2,7 @@
 from conftest import app_user, mk, svc
 
 MANIFEST = {
+    "version": 1,
     "resource_types": [
         {"code": "folder", "name": "Thư mục", "is_container": True, "parents": ["space", "folder"]},
         {"code": "file", "name": "Tệp", "parents": ["space", "folder"]},

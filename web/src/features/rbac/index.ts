@@ -1,0 +1,6 @@
+export * from './components/permissions-tab'
+export * from './components/policies-tab'
+export * from './components/roles-tab'
+export * from './components/types-tab'
+export * from './hooks/use-rbac'
+export * from './types'

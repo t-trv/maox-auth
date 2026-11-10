@@ -5,9 +5,9 @@ export const LOGIN_PATH = '/login'
 export const APP_TZ = 'Asia/Ho_Chi_Minh'
 export const SIGNUP_PATH = '/signup'
 export const PUBLIC_PATHS = [LOGIN_PATH, SIGNUP_PATH]
-/** Server action `mutate` chỉ được gọi các nhóm đường dẫn này */
-export const MUTABLE_PREFIXES = ['/apps', '/me/password']
-/** Access token hết hạn sớm hơn thực tế chừng này giây để middleware kịp refresh */
+/** Route proxy `/api/*` chỉ chuyển tiếp các nhóm đường dẫn này sang Maox Auth (login/signup/logout có route riêng) */
+export const PROXY_PREFIXES = ['apps', 'me']
+/** Access token hết hạn sớm hơn thực tế chừng này giây để proxy kịp refresh */
 export const ACCESS_COOKIE_MARGIN_S = 60
 export const REFRESH_COOKIE_DAYS = 30
 
@@ -20,3 +20,6 @@ export const SOURCE_LABEL: Record<string, string> = { builtin: 'Hệ thống', m
 
 /** Tên hiển thị của các hành động quyền chuẩn; thứ tự khoá cũng là thứ tự sắp xếp */
 export const ACTION_VI: Record<string, string> = { view: 'Xem', create: 'Tạo', update: 'Sửa', delete: 'Xoá' }
+
+/** Độ dày nét icon lucide dùng chung */
+export const ICON_STROKE = 1.75

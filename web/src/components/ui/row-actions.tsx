@@ -1,8 +1,9 @@
 'use client'
 
 import { EllipsisVertical } from 'lucide-react'
-import { useEffect, useState, type MouseEvent } from 'react'
+import { useEffect, useState, type CSSProperties, type MouseEvent } from 'react'
 import type { RowAction } from '@/types'
+import { IconButton } from './button'
 
 /** Cột hành động của bảng: nút ⋮ → dropdown ngay dưới nút. Lỗi của hành động do nơi gọi tự báo. */
 export function RowActions({ title, actions }: { title: string; actions: RowAction[] }) {
@@ -22,17 +23,15 @@ export function RowActions({ title, actions }: { title: string; actions: RowActi
   }
   return (
     <>
-      <button type="button" className="icon-btn" onClick={open} aria-label={`Hành động: ${title}`} aria-haspopup="menu">
-        <EllipsisVertical size={20} strokeWidth={1.75} />
-      </button>
+      <IconButton icon={EllipsisVertical} label={`Hành động: ${title}`} aria-haspopup="menu" onClick={open} />
       {pos && (
         <>
-          <div className="dropdown-backdrop sheet" onClick={() => setLeaving(true)} />
-          <div className={`dropdown ${leaving ? 'leaving' : ''}`} role="menu" style={pos} onAnimationEnd={() => { if (leaving) { setPos(null); setLeaving(false) } }}>
+          <div className={`dropdown-backdrop ${leaving ? 'leaving' : ''}`} onClick={() => setLeaving(true)} />
+          <div className={`dropdown ${leaving ? 'leaving' : ''}`} role="menu" style={{ '--dd-top': `${pos.top}px`, '--dd-right': `${pos.right}px` } as CSSProperties} onAnimationEnd={() => { if (leaving) { setPos(null); setLeaving(false) } }}>
             <p className="sheet-title">{title}</p>
             {shown.map((a) => (
               <button key={a.label} type="button" role="menuitem" className={`action-item ${a.danger ? 'danger' : ''}`}
-                onClick={() => { setLeaving(true); void Promise.resolve(a.run()).catch((e: unknown) => setError(e instanceof Error ? e.message : String(e))) }}>{a.label}</button>
+                onClick={() => { setLeaving(true); if (a.confirm && !window.confirm(a.confirm)) return; void Promise.resolve(a.run()).catch((e: unknown) => setError(e instanceof Error ? e.message : String(e))) }}>{a.label}</button>
             ))}
           </div>
         </>

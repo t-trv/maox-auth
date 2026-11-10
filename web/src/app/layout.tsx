@@ -1,6 +1,7 @@
 import type { Metadata, Viewport } from 'next'
 import { PWA } from '@/config'
 import type { ReactNode } from 'react'
+import { QueryProvider } from '@/providers'
 import '@/styles/tokens.css'
 import '@/styles/globals.css'
 
@@ -21,7 +22,7 @@ export default function RootLayout({ children }: { children: ReactNode }) {
         <link rel="preconnect" href="https://fonts.gstatic.com" crossOrigin="" />
         <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=Lexend:wght@500;600;700&display=swap" />
       </head>
-      <body>{children}</body>
+      <body><QueryProvider>{children}</QueryProvider></body>
     </html>
   )
 }
