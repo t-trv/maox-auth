@@ -12,34 +12,34 @@ docker compose up -d --build     # local: postgres 5436, api 8010, web-core 5180
 |---|---|---|
 | `postgres` | `localhost:5436` | DB `maox`, user/mật khẩu `maox` |
 | `api` | `http://localhost:8010` | `/health`, `/.well-known/jwks.json`, `/docs` |
-| `web-core` | `http://localhost:5180` | Trình duyệt gọi `/api/*` của Next, Next chuyển sang `API_URL` |
+| `web-core` | `http://localhost:5180` | Trình duyệt gọi `/api/*` của Next, Next chuyển sang `WEB_API_URL` |
 | `docs` | `http://localhost:3030` | nginx phục vụ thư mục `.docs` |
 
 Lần đầu: mở Web Core → Đăng ký → Tạo ứng dụng → tab Tích hợp tạo API key.
 
-Dev không Docker: `cd web && cp .env.example .env.local && npm install && npm run dev` (5180); API: venv trong `api/`, `uvicorn app.main:app --port 8010` với `DATABASE_URL` trỏ Postgres.
+Dev không Docker: `cd web && cp .env.example .env.local && npm install && npm run dev` (5180); API: venv trong `api/`, `uvicorn app.main:app --port 8010` với `API_DATABASE_URL` trỏ Postgres.
 
 Kiểm thử: `cd api && .venv/bin/python -m pytest -q` (66 ca kiểm thử, chạy trên Postgres thật, DB `maox_test` tạo lại mỗi lần). Web: `cd web && npm run typecheck && npm test` (Vitest: api-client, schema form, tiện ích).
 
 ## 2. Cấu hình
 
-| Biến (API) | Mặc định | Ý nghĩa |
+Một file `.env` ở gốc repo (mẫu: `.env.example`) là nguồn duy nhất. Compose đọc nó rồi truyền vào container; **tên trong `.env` là tên container đọc**. Chuẩn tên: `POSTGRES_*` (CSDL), `API_*` (api), `WEB_*` (web-core). Không đặt giá trị trong Dockerfile hay code; mặc định local nằm ở `docker-compose.yml` (`${BIEN:-mac-dinh}`).
+
+| Biến | Mặc định | Ý nghĩa |
 |---|---|---|
-| `DATABASE_URL` | `postgresql://maox:maox@localhost:5436/maox` | |
-| `JWT_KEY_DIR` | `./.keys` (Docker: `/keys`, volume) | Thư mục khoá ký; `previous.pem` giữ thêm đúng 1 TTL sau khi xoay khoá |
-| `JWT_ISSUER` | `maox-auth` | Claim `iss` |
-| `JWT_TTL_MINUTES` | 60 | TTL access token tối đa |
-| `REFRESH_TTL_DAYS` / `REFRESH_MAX_DAYS` / `REFRESH_GRACE_SECONDS` | 30 / 90 / 30 | Hạn trượt, hạn tuyệt đối, ân hạn xoay |
-| `CORS_ORIGINS` | `http://localhost:5180` | Phân tách bằng dấu phẩy |
-| `POLICY_TZ` | `Asia/Ho_Chi_Minh` | Múi giờ đánh giá điều kiện `time`/`weekday` |
+| `POSTGRES_DB` / `POSTGRES_USER` / `POSTGRES_PASSWORD` | `maox` / `maox` / `maox` | CSDL. Compose ghép thành `API_DATABASE_URL` cho api. Mật khẩu chỉ có tác dụng khi volume tạo lần đầu |
+| `API_DATABASE_URL` | `postgresql://maox:maox@localhost:5436/maox` | Chỉ đặt tay khi chạy api ngoài Docker |
+| `API_JWT_KEY_DIR` | `./.keys` (Docker: `/keys`, volume) | Thư mục khoá ký; `previous.pem` giữ thêm đúng 1 TTL sau khi xoay khoá |
+| `API_JWT_ISSUER` | `maox-auth` | Claim `iss` |
+| `API_JWT_TTL_MINUTES` | 60 | TTL access token tối đa |
+| `API_REFRESH_TTL_DAYS` / `API_REFRESH_MAX_DAYS` / `API_REFRESH_GRACE_SECONDS` | 30 / 90 / 30 | Hạn trượt, hạn tuyệt đối, ân hạn xoay |
+| `API_CORS_ORIGINS` | `http://localhost:5180` | Phân tách bằng dấu phẩy |
+| `API_POLICY_TZ` | `Asia/Ho_Chi_Minh` | Múi giờ đánh giá điều kiện `time`/`weekday` |
+| `WEB_API_URL` | `http://api:8010` (ngoài Docker: `http://localhost:8010`) | Địa chỉ API mà server Next gọi |
+| `WEB_SESSION_NAME` | `maox_core` | Tiền tố cookie |
+| `WEB_COOKIE_SECURE` | `0` | `1` khi chạy HTTPS |
 
-| Biến (Web) | Ý nghĩa |
-|---|---|
-| `API_URL` | Địa chỉ API (Docker `http://api:8010`) |
-| `SESSION_NAME` | Tiền tố cookie, mặc định `maox_core` |
-| `COOKIE_SECURE=1` | Khi chạy HTTPS |
-
-Middleware Next được bundle lúc build nên `API_URL`, `SESSION_NAME` đặt cả lúc build và chạy. Chống dò mật khẩu hiện đặt ở reverse proxy.
+Middleware Next được bundle lúc build nên `WEB_API_URL`, `WEB_SESSION_NAME` đặt cả lúc build và chạy (compose truyền qua `build.args` và `environment`). Chống dò mật khẩu hiện đặt ở reverse proxy.
 
 ## 3. API (`api/app/`)
 
@@ -187,7 +187,7 @@ Quy tắc: mọi thay đổi hành vi kèm test; test chạy trên Postgres th�
 
 - Một image API (`python:3.12-slim`, uvicorn) + một image web (Next standalone) + Postgres. Khoá ký phải nằm trên volume bền (`/keys`).
 - Chạy nhiều instance API được: migration tuần tự nhờ advisory lock, API không giữ trạng thái trong bộ nhớ ngoài pool.
-- Đặt reverse proxy (TLS, rate limit đăng nhập) phía trước; `COOKIE_SECURE=1` cho web.
+- Đặt reverse proxy (TLS, rate limit đăng nhập) phía trước; `WEB_COOKIE_SECURE=1` cho web.
 
 ### Compose: một bộ file cho local và prod
 
@@ -197,18 +197,18 @@ Quy tắc: mọi thay đổi hành vi kèm test; test chạy trên Postgres th�
 | `docker-compose.override.yml` | local | tự được nạp: mở cổng 5436, 8010, 5180 và chạy `docs` 3030 |
 | `docker-compose.prod.yml` | prod | chỉ `web-core` vào mạng `proxy-network` của gateway nginx |
 
-Prod chỉ sửa **một file `.env`** (không commit, đã trong `.gitignore`):
+Prod chỉ sửa **một file `.env`** (không commit, đã trong `.gitignore`): `cp .env.example .env` rồi đổi giá trị. Tối thiểu:
 
 ```
 COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml
-DB_PASSWORD=<openssl rand -hex 24>
-CORS_ORIGINS=https://auth.maox.io.vn
-COOKIE_SECURE=1
+POSTGRES_PASSWORD=<openssl rand -hex 24>
+API_CORS_ORIGINS=https://auth.maox.io.vn
+WEB_COOKIE_SECURE=1
 ```
 
 Đặt `COMPOSE_FILE` thì file override local không được nạp. Local không cần `.env`.
 
-Triển khai: `git clone` → tạo `.env` như trên → `docker compose up -d --build`. Cập nhật: `git pull && docker compose up -d --build`.
+Triển khai: `git clone` → `cp .env.example .env` và sửa như trên → `docker compose up -d --build`. Cập nhật: `git pull && docker compose up -d --build`.
 
 Gateway nginx (dùng chung nhiều dịch vụ, mỗi dịch vụ một subdomain) nằm ngoài repo, tạo mạng một lần bằng `docker network create proxy-network`. Mỗi dịch vụ một file `server`: `80` chỉ chuyển HTTPS và trả `/.well-known/acme-challenge/`; `443` chuyển **mọi đường dẫn** vào `maox_auth_web_core:3000`. Không chuyển `/api` thẳng vào API: trình duyệt gọi `/api/*` của Next (đăng nhập, proxy kèm cookie phiên), API chỉ chạy trong mạng Docker nội bộ.
 - Xoay khoá ký: `python -m app.core.keys rotate` rồi khởi động lại API; token cũ còn hợp lệ trong 1 TTL nhờ `previous.pem`.

@@ -26,9 +26,9 @@ App `paused` → mọi đăng nhập và API key của app bị từ chối (403
 
 ### JWT
 
-RS256, ký bằng khoá trong `JWT_KEY_DIR`; công khai qua JWKS (có `kid`). Claim: `iss`, `aud` = `app`, `sub` = user id, `app` = app code, `sid` = id phiên, `iat`, `exp`, `email`/`username`. TTL mặc định 60 phút, mỗi app đặt thấp hơn được (`access_ttl_minutes`). Mỗi request, Core còn kiểm phiên chưa thu hồi và user còn `active`; backend khách tự verify bằng JWKS thì dùng [`/service/sessions/check`](#4-service-api-service) cho thao tác nhạy cảm.
+RS256, ký bằng khoá trong `API_JWT_KEY_DIR`; công khai qua JWKS (có `kid`). Claim: `iss`, `aud` = `app`, `sub` = user id, `app` = app code, `sid` = id phiên, `iat`, `exp`, `email`/`username`. TTL mặc định 60 phút, mỗi app đặt thấp hơn được (`access_ttl_minutes`). Mỗi request, Core còn kiểm phiên chưa thu hồi và user còn `active`; backend khách tự verify bằng JWKS thì dùng [`/service/sessions/check`](#4-service-api-service) cho thao tác nhạy cảm.
 
-Refresh token xoay vòng: mỗi lần refresh nhận token mới; token cũ còn dùng được `REFRESH_GRACE_SECONDS` (30) để hai tab không lỗi; dùng lại sau đó = bị lộ → thu hồi cả phiên. Hạn trượt 30 ngày, tuyệt đối 90 ngày.
+Refresh token xoay vòng: mỗi lần refresh nhận token mới; token cũ còn dùng được `API_REFRESH_GRACE_SECONDS` (30) để hai tab không lỗi; dùng lại sau đó = bị lộ → thu hồi cả phiên. Hạn trượt 30 ngày, tuyệt đối 90 ngày.
 
 ## 2. Người dùng: `/auth`, `/me`
 

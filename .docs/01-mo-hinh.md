@@ -94,7 +94,7 @@ Rule: `{"attr": "time"|"weekday"|"ip", "op": …, "value": […]}`
 
 | `attr` | `op` | `value` |
 |---|---|---|
-| `time` | `between`, `not_between` | `["HH:MM","HH:MM"]`, nửa mở `[a,b)`, hỗ trợ qua nửa đêm; múi giờ `POLICY_TZ` |
+| `time` | `between`, `not_between` | `["HH:MM","HH:MM"]`, nửa mở `[a,b)`, hỗ trợ qua nửa đêm; múi giờ `API_POLICY_TZ` |
 | `weekday` | `in`, `not_in` | số 1 (Thứ 2) … 7 (CN) |
 | `ip` | `in`, `not_in` | danh sách CIDR |
 

@@ -8,9 +8,9 @@ const schema = z.object({
 })
 
 export const env = schema.parse({
-  API_URL: process.env.API_URL ?? 'http://localhost:8010',
-  SESSION_NAME: process.env.SESSION_NAME ?? 'maox_core',
-  COOKIE_SECURE: process.env.COOKIE_SECURE === '1' ? '1' : '0',
+  API_URL: process.env.WEB_API_URL ?? 'http://localhost:8010',
+  SESSION_NAME: process.env.WEB_SESSION_NAME ?? 'maox_core',
+  COOKIE_SECURE: process.env.WEB_COOKIE_SECURE === '1' ? '1' : '0',
 })
 
 export const COOKIE = { access: `${env.SESSION_NAME}_at`, refresh: `${env.SESSION_NAME}_rt` } as const

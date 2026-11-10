@@ -2,11 +2,11 @@
   "name": "maox-web",
   "private": true,
   "scripts": {
-    "dev": "SESSION_NAME=maox_core next dev -p 5180",
+    "dev": "WEB_SESSION_NAME=maox_core next dev -p 5180",
     "build": "next build",
-    "start": "SESSION_NAME=maox_core next start -p 5180",
+    "start": "WEB_SESSION_NAME=maox_core next start -p 5180",
     "typecheck": "tsc --noEmit",
-    "gen:api": "openapi-typescript ${API_URL:-http://localhost:8010}/openapi.json -o src/types/api.d.ts",
+    "gen:api": "openapi-typescript ${WEB_API_URL:-http://localhost:8010}/openapi.json -o src/types/api.d.ts",
     "test": "vitest run"
   },
   "dependencies": {

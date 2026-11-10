@@ -53,7 +53,7 @@ Phần "vai trò + cây" của kiểm quyền nằm trong CSDL để một truy 
 
 - Khi API khởi động: `ensure_core` tạo app `maox_core` nếu chưa có (loại `tenant`, `app`; quyền `tenant:manage`, `app:create|view|configure|share`; vai trò `tenant_owner`, `app_manager`), cộng bộ mặc định của mọi app.
 - Khi tạo app: `bootstrap_app` (loại `space`, `user`; quyền `space:*`, `user:invite`; vai trò `admin`, `operator`, `viewer`).
-- Khoá ký JWT: tệp PEM (`current.pem`, `previous.pem`) trong `JWT_KEY_DIR`, không lưu trong CSDL.
+- Khoá ký JWT: tệp PEM (`current.pem`, `previous.pem`) trong `API_JWT_KEY_DIR`, không lưu trong CSDL.
 
 ## 5. Sao lưu và dung lượng
 

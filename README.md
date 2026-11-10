@@ -1,1 +1,90 @@
 # maox-auth
+
+**Maox Auth** (gọi tắt là Core) là dịch vụ xác thực và phân quyền dùng chung cho nhiều ứng dụng của hệ sinh thái Maox. Ứng dụng khách không tự làm tài khoản, vai trò, quyền: nó nhờ Core đăng nhập người dùng, lưu cây tài nguyên và hỏi "người này có được làm việc này trên tài nguyên kia không".
+
+## Tổng quan
+
+| Core làm | Core không làm |
+|---|---|
+| Tài khoản, mật khẩu, phiên (JWT RS256 + refresh token) | Dữ liệu nghiệp vụ của ứng dụng khách |
+| Cây tài nguyên, vai trò, quyền, chính sách | Giao diện của ứng dụng khách |
+| Kiểm quyền, liệt kê tài nguyên được phép | Gửi email, SSO bên thứ ba |
+| Nhật ký thay đổi, API key, trang quản trị | Webhook, thông báo |
+
+### Thành phần
+
+| Thành phần | Thư mục | Công nghệ |
+|---|---|---|
+| API | [api/](api/) | FastAPI, psycopg3, PostgreSQL 16 |
+| Web Core (trang quản trị) | [web/](web/) | Next.js 15, React 19, TanStack Query, zod |
+| Tài liệu | [.docs/](.docs/) | docsify |
+
+Ứng dụng khách mẫu nằm ở repo riêng `maox-auth-demo`.
+
+### Ba lớp tiêu thụ
+
+| Bên gọi | Xác thực | Nhóm API |
+|---|---|---|
+| Người dùng của một app | JWT của người đó | `/auth/*`, `/me`, `/my/*` |
+| Backend app khách | API key `mx_live_…` | `/service/*` |
+| Chủ ứng dụng (Web Core) | JWT của tài khoản trong app `maox_core` | `/apps/{code}/…` |
+
+Chi tiết: [.docs/00-gioi-thieu.md](.docs/00-gioi-thieu.md) (mô hình, API, dữ liệu, kiến trúc, lộ trình nằm trong cùng thư mục).
+
+## Chạy ở local
+
+Cần Docker và Docker Compose. Không cần file `.env`.
+
+```bash
+docker compose up -d --build
+```
+
+`docker-compose.override.yml` tự được nạp và mở các cổng ra máy:
+
+| Dịch vụ | Địa chỉ |
+|---|---|
+| Web Core | http://localhost:5180 |
+| API | http://localhost:8010 (`/health`, `/docs`) |
+| PostgreSQL | `localhost:5436` (DB, user, mật khẩu đều là `maox`) |
+| Tài liệu | http://localhost:3030 |
+
+Lần đầu: mở Web Core → Đăng ký → Tạo ứng dụng → tab Tích hợp để tạo API key.
+
+Dừng: `docker compose down` (thêm `-v` để xoá cả dữ liệu).
+
+## Chạy ở prod
+
+Prod dùng cùng `docker-compose.yml` cộng `docker-compose.prod.yml`. **Không publish cổng nào**: chỉ `web-core` vào mạng `proxy-network` để nginx gateway chuyển vào. API, DB và docs không ra ngoài; trình duyệt chỉ gọi `/api/*` của Next, Next chuyển tiếp sang API trong mạng nội bộ.
+
+Điều kiện một lần trên VPS: đã có Docker, mạng `proxy-network` (`docker network create proxy-network`) và gateway nginx trỏ mọi đường dẫn của `auth.maox.io.vn` vào `maox_auth_web_core:3000` (xem [.docs/05-kien-truc.md](.docs/05-kien-truc.md), mục 7).
+
+```bash
+git clone git@github.com:t-trv/maox-auth.git && cd maox-auth
+```
+
+Tạo file `.env` từ mẫu (duy nhất cần sửa trên prod, không commit). Mọi biến theo chuẩn `POSTGRES_*`, `API_*`, `WEB_*`; compose đọc file này rồi truyền vào container, danh sách đầy đủ ở [.docs/05-kien-truc.md](.docs/05-kien-truc.md) mục 2:
+
+```bash
+cp .env.example .env
+```
+
+Tối thiểu phải đặt:
+
+```
+COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml
+POSTGRES_PASSWORD=<openssl rand -hex 24>
+API_CORS_ORIGINS=https://auth.maox.io.vn
+WEB_COOKIE_SECURE=1
+```
+
+```bash
+docker compose up -d --build
+```
+
+Cập nhật phiên bản mới:
+
+```bash
+git pull && docker compose up -d --build
+```
+
+Lưu ý: `POSTGRES_PASSWORD` chỉ có tác dụng khi volume Postgres được tạo lần đầu; đổi sau đó phải đổi cả trong DB.

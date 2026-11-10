@@ -7,8 +7,8 @@ import pytest
 
 ADMIN_URL = os.getenv("TEST_ADMIN_URL", "postgresql://maox:maox@localhost:5436/postgres")
 TEST_DB = "maox_test"
-os.environ["DATABASE_URL"] = ADMIN_URL.rsplit("/", 1)[0] + "/" + TEST_DB
-os.environ["JWT_KEY_DIR"] = tempfile.mkdtemp(prefix="maox_keys_")
+os.environ["API_DATABASE_URL"] = ADMIN_URL.rsplit("/", 1)[0] + "/" + TEST_DB
+os.environ["API_JWT_KEY_DIR"] = tempfile.mkdtemp(prefix="maox_keys_")
 
 from fastapi.testclient import TestClient  # noqa: E402
 
