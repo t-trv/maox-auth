@@ -31,6 +31,18 @@
 
 Chi tiết: [.docs/00-gioi-thieu.md](.docs/00-gioi-thieu.md) (mô hình, API, dữ liệu, kiến trúc, lộ trình nằm trong cùng thư mục).
 
+## Cấu hình: một file `.env` duy nhất
+
+Cả repo chỉ có **một** file env ở gốc, mẫu là [.env.example](.env.example). Docker Compose đọc nó rồi chèn vào api và web lúc build và chạy; `api/` và `web/` không có file env riêng. Tên biến theo chuẩn tiền tố, tên trong `.env` là tên container đọc:
+
+| Tiền tố | Dùng cho | Ví dụ |
+|---|---|---|
+| `POSTGRES_*` | CSDL | `POSTGRES_PASSWORD` |
+| `API_*` | api | `API_CORS_ORIGINS`, `API_JWT_TTL_MINUTES` |
+| `WEB_*` | web-core | `WEB_COOKIE_SECURE`, `WEB_SESSION_NAME` |
+
+Biến nào không đặt thì dùng mặc định trong `docker-compose.yml` (chạy được ngay ở local). Danh sách đầy đủ: [.docs/05-kien-truc.md](.docs/05-kien-truc.md) mục 2.
+
 ## Chạy ở local
 
 Cần Docker và Docker Compose. Không cần file `.env`.
@@ -62,13 +74,13 @@ Prod dùng cùng `docker-compose.yml` cộng `docker-compose.prod.yml`. **Không
 git clone git@github.com:t-trv/maox-auth.git && cd maox-auth
 ```
 
-Tạo file `.env` từ mẫu (duy nhất cần sửa trên prod, không commit). Mọi biến theo chuẩn `POSTGRES_*`, `API_*`, `WEB_*`; compose đọc file này rồi truyền vào container, danh sách đầy đủ ở [.docs/05-kien-truc.md](.docs/05-kien-truc.md) mục 2:
+Tạo file `.env` từ mẫu (file duy nhất cần sửa trên prod, không commit):
 
 ```bash
 cp .env.example .env
 ```
 
-Tối thiểu phải đặt:
+Trong `.env` phải đổi tối thiểu:
 
 ```
 COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml
