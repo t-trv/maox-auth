@@ -1,0 +1,22 @@
+# Chỉ cho local (tự được nạp khi không đặt COMPOSE_FILE): mở cổng ra máy và chạy docs.
+services:
+  postgres:
+    ports:
+      - "5436:5432"
+
+  api:
+    ports:
+      - "8010:8010"
+
+  web-core:
+    ports:
+      - "5180:3000"
+
+  docs:
+    image: nginx:1.27-alpine
+    container_name: maox_auth_docs
+    restart: unless-stopped
+    ports:
+      - "3030:80"
+    volumes:
+      - ./.docs:/usr/share/nginx/html:ro

@@ -1,3 +1,6 @@
+# Cấu hình dùng chung cho local và prod. Không publish cổng nào ra host.
+# Local: docker-compose.override.yml tự được nạp (mở cổng + docs).
+# Prod: đặt COMPOSE_FILE trong .env để nạp docker-compose.prod.yml thay cho override (xem .env.example).
 services:
   postgres:
     image: postgres:16-alpine
@@ -6,9 +9,7 @@ services:
     environment:
       POSTGRES_DB: maox
       POSTGRES_USER: maox
-      POSTGRES_PASSWORD: maox
-    ports:
-      - "5436:5432"
+      POSTGRES_PASSWORD: ${DB_PASSWORD:-maox}
     volumes:
       - pgdata:/var/lib/postgresql/data
     healthcheck:
@@ -21,32 +22,21 @@ services:
     container_name: maox_auth_api
     restart: unless-stopped
     environment:
-      DATABASE_URL: postgresql://maox:maox@postgres:5432/maox
+      DATABASE_URL: postgresql://maox:${DB_PASSWORD:-maox}@postgres:5432/maox
+      CORS_ORIGINS: ${CORS_ORIGINS:-http://localhost:5180}
     volumes:
       - keys:/keys
     depends_on:
       postgres:
         condition: service_healthy
-    ports:
-      - "8010:8010"
 
   web-core:
     build: ./web
     container_name: maox_auth_web_core
     restart: unless-stopped
+    environment:
+      COOKIE_SECURE: ${COOKIE_SECURE:-0}
     depends_on: [api]
-    ports:
-      - "5180:3000"
-
-
-  docs:
-    image: nginx:1.27-alpine
-    container_name: maox_auth_docs
-    ports:
-      - "3030:80"
-    volumes:
-      - ./.docs:/usr/share/nginx/html:ro
-    restart: unless-stopped
 
 volumes:
   pgdata:

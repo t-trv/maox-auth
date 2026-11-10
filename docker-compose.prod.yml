@@ -1,0 +1,9 @@
+# Chỉ cho prod: chỉ web-core vào mạng của gateway nginx. API, DB không có đường ra ngoài.
+# Mạng proxy-network do gateway tạo (docker network create proxy-network, làm một lần).
+services:
+  web-core:
+    networks: [default, proxy-network]
+
+networks:
+  proxy-network:
+    external: true

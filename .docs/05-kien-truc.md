@@ -5,7 +5,7 @@ Cấu trúc code, quy ước, cách mở rộng và vận hành. Đọc để s�
 ## 1. Chạy
 
 ```bash
-docker compose up -d --build     # postgres 5436, api 8010, web-core 5180, docs 3030
+docker compose up -d --build     # local: postgres 5436, api 8010, web-core 5180, docs 3030 (nhờ docker-compose.override.yml)
 ```
 
 | Dịch vụ | Địa chỉ | Ghi chú |
@@ -188,4 +188,27 @@ Quy tắc: mọi thay đổi hành vi kèm test; test chạy trên Postgres th�
 - Một image API (`python:3.12-slim`, uvicorn) + một image web (Next standalone) + Postgres. Khoá ký phải nằm trên volume bền (`/keys`).
 - Chạy nhiều instance API được: migration tuần tự nhờ advisory lock, API không giữ trạng thái trong bộ nhớ ngoài pool.
 - Đặt reverse proxy (TLS, rate limit đăng nhập) phía trước; `COOKIE_SECURE=1` cho web.
+
+### Compose: một bộ file cho local và prod
+
+| File | Dùng ở | Nội dung |
+|---|---|---|
+| `docker-compose.yml` | cả hai | postgres, api, web-core; **không publish cổng**; giá trị đổi theo môi trường đọc từ biến (có mặc định cho local) |
+| `docker-compose.override.yml` | local | tự được nạp: mở cổng 5436, 8010, 5180 và chạy `docs` 3030 |
+| `docker-compose.prod.yml` | prod | chỉ `web-core` vào mạng `proxy-network` của gateway nginx |
+
+Prod chỉ sửa **một file `.env`** (không commit, đã trong `.gitignore`):
+
+```
+COMPOSE_FILE=docker-compose.yml:docker-compose.prod.yml
+DB_PASSWORD=<openssl rand -hex 24>
+CORS_ORIGINS=https://auth.maox.io.vn
+COOKIE_SECURE=1
+```
+
+Đặt `COMPOSE_FILE` thì file override local không được nạp. Local không cần `.env`.
+
+Triển khai: `git clone` → tạo `.env` như trên → `docker compose up -d --build`. Cập nhật: `git pull && docker compose up -d --build`.
+
+Gateway nginx (dùng chung nhiều dịch vụ, mỗi dịch vụ một subdomain) nằm ngoài repo, tạo mạng một lần bằng `docker network create proxy-network`. Mỗi dịch vụ một file `server`: `80` chỉ chuyển HTTPS và trả `/.well-known/acme-challenge/`; `443` chuyển **mọi đường dẫn** vào `maox_auth_web_core:3000`. Không chuyển `/api` thẳng vào API: trình duyệt gọi `/api/*` của Next (đăng nhập, proxy kèm cookie phiên), API chỉ chạy trong mạng Docker nội bộ.
 - Xoay khoá ký: `python -m app.core.keys rotate` rồi khởi động lại API; token cũ còn hợp lệ trong 1 TTL nhờ `previous.pem`.
