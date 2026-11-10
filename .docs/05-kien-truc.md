@@ -17,7 +17,7 @@ docker compose up -d --build     # local: postgres 5436, api 8010, web-core 5180
 
 Lần đầu: mở Web Core → Đăng ký → Tạo ứng dụng → tab Tích hợp tạo API key.
 
-Dev không Docker: `cd web && cp .env.example .env.local && npm install && npm run dev` (5180); API: venv trong `api/`, `uvicorn app.main:app --port 8010` với `API_DATABASE_URL` trỏ Postgres.
+Dev không Docker: `cd web && npm install && npm run dev` (5180, mặc định trỏ API `http://localhost:8010`; muốn đổi thì export `WEB_*` trong shell); API: venv trong `api/`, `uvicorn app.main:app --port 8010` với `API_DATABASE_URL` trỏ Postgres.
 
 Kiểm thử: `cd api && .venv/bin/python -m pytest -q` (66 ca kiểm thử, chạy trên Postgres thật, DB `maox_test` tạo lại mỗi lần). Web: `cd web && npm run typecheck && npm test` (Vitest: api-client, schema form, tiện ích).
 
@@ -110,8 +110,7 @@ web/
 │   ├── types/               `api.d.ts` sinh từ OpenAPI + kiểu dùng chung
 │   ├── styles/              `tokens.css` + `globals.css`
 │   └── middleware.ts        chặn trang khi chưa có cookie phiên
-├── tests/                   Vitest (api-client, schemas, utils)
-└── .env.example
+└── tests/                   Vitest (api-client, schemas, utils)
 ```
 
 Mỗi feature có cùng khuôn: `api.ts` (hàm gọi API) · `schemas.ts` (zod cho form) · `types.ts` (kiểu, lấy từ `api.d.ts`) · `hooks/` (query + mutation) · `components/` · `index.ts` (cửa ra duy nhất).
