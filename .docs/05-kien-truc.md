@@ -209,5 +209,5 @@ WEB_COOKIE_SECURE=1
 
 Triển khai: `git clone` → `cp .env.example .env` và sửa như trên → `docker compose up -d --build`. Cập nhật: `git pull && docker compose up -d --build`.
 
-Gateway nginx (dùng chung nhiều dịch vụ, mỗi dịch vụ một subdomain) nằm ngoài repo, tạo mạng một lần bằng `docker network create proxy-network`. Mỗi dịch vụ một file `server`: `80` chỉ chuyển HTTPS và trả `/.well-known/acme-challenge/`; `443` chuyển **mọi đường dẫn** vào `maox_auth_web_core:3000`. Không chuyển `/api` thẳng vào API: trình duyệt gọi `/api/*` của Next (đăng nhập, proxy kèm cookie phiên), API chỉ chạy trong mạng Docker nội bộ.
+Gateway nginx (dùng chung nhiều dịch vụ, mỗi dịch vụ một subdomain) nằm ngoài repo, tạo mạng một lần bằng `docker network create proxy-network`. Mỗi dịch vụ một file `server`: `80` chỉ chuyển HTTPS và trả `/.well-known/acme-challenge/`; `443` chuyển **mọi đường dẫn** vào `maox_auth_web_core:3000`. Mạng `maox-internal` (compose của Core tự tạo, chỉ `api` tham gia) cho dịch vụ khác cùng VPS, ví dụ maox-demo, gọi `maox_auth_api:8010`; không publish ra host. Không chuyển `/api` thẳng vào API: trình duyệt gọi `/api/*` của Next (đăng nhập, proxy kèm cookie phiên), API chỉ chạy trong mạng Docker nội bộ.
 - Xoay khoá ký: `python -m app.core.keys rotate` rồi khởi động lại API; token cũ còn hợp lệ trong 1 TTL nhờ `previous.pem`.

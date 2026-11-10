@@ -35,6 +35,8 @@ services:
       API_POLICY_TZ: ${API_POLICY_TZ:-Asia/Ho_Chi_Minh}
     volumes:
       - keys:/keys
+    # maox-internal: mạng nội bộ cho các dịch vụ cùng máy gọi API (không publish ra host)
+    networks: [default, maox-internal]
     depends_on:
       postgres:
         condition: service_healthy
@@ -52,6 +54,10 @@ services:
       WEB_SESSION_NAME: ${WEB_SESSION_NAME:-maox_core}
       WEB_COOKIE_SECURE: ${WEB_COOKIE_SECURE:-0}
     depends_on: [api]
+
+networks:
+  maox-internal:
+    name: maox-internal
 
 volumes:
   pgdata:
