@@ -1,6 +1,6 @@
 """API cho app service: cô lập app, entity CRUD."""
 
-from conftest import app_user, uniq
+from conftest import app_user, signup
 
 
 def test_service_entity_crud_and_path(client, api_key):
@@ -43,8 +43,8 @@ def test_cross_app_isolation(client, owner, make_app):
 
 def test_session_check(client, api_key):
     app, key = api_key
-    email = f"{uniq()}@x.vn"
-    uid = client.post("/api/v1/auth/signup", json={"app_code": app, "email": email, "password": "password123"}).json()["user_id"]
+    email, out = signup(client, app)
+    uid = out["user_id"]
     h = client.post("/api/v1/auth/login", json={"app_code": app, "login": email, "password": "password123"}).json()
     import jwt
     sid = jwt.decode(h["access_token"], options={"verify_signature": False})["sid"]

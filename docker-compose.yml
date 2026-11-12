@@ -33,6 +33,9 @@ services:
       API_REFRESH_GRACE_SECONDS: ${API_REFRESH_GRACE_SECONDS:-30}
       API_CORS_ORIGINS: ${API_CORS_ORIGINS:-http://localhost:5180}
       API_POLICY_TZ: ${API_POLICY_TZ:-Asia/Ho_Chi_Minh}
+      API_RESEND_API_KEY: ${API_RESEND_API_KEY:-}
+      API_MAIL_FROM: ${API_MAIL_FROM:-}
+      API_OTP_TTL_MINUTES: ${API_OTP_TTL_MINUTES:-10}
     volumes:
       - keys:/keys
     # maox-internal: mạng nội bộ cho các dịch vụ cùng máy gọi API (không publish ra host)

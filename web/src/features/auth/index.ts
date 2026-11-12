@@ -1,3 +1,4 @@
+export * from './components/forgot-password-form'
 export * from './components/login-form'
 export * from './components/password-card'
 export * from './components/profile'

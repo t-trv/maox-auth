@@ -19,7 +19,7 @@ Lần đầu: mở Web Core → Đăng ký → Tạo ứng dụng → tab Tích 
 
 Dev không Docker: `cd web && npm install && npm run dev` (5180, mặc định trỏ API `http://localhost:8010`; muốn đổi thì export `WEB_*` trong shell); API: venv trong `api/`, `uvicorn app.main:app --port 8010` với `API_DATABASE_URL` trỏ Postgres.
 
-Kiểm thử: `cd api && .venv/bin/python -m pytest -q` (66 ca kiểm thử, chạy trên Postgres thật, DB `maox_test` tạo lại mỗi lần). Web: `cd web && npm run typecheck && npm test` (Vitest: api-client, schema form, tiện ích).
+Kiểm thử: `cd api && .venv/bin/python -m pytest -q` (74 ca kiểm thử, chạy trên Postgres thật, DB `maox_test` tạo lại mỗi lần). Web: `cd web && npm run typecheck && npm test` (Vitest: api-client, schema form, tiện ích).
 
 ## 2. Cấu hình
 
@@ -35,6 +35,10 @@ Một file `.env` ở gốc repo (mẫu: `.env.example`) là nguồn duy nhất.
 | `API_REFRESH_TTL_DAYS` / `API_REFRESH_MAX_DAYS` / `API_REFRESH_GRACE_SECONDS` | 30 / 90 / 30 | Hạn trượt, hạn tuyệt đối, ân hạn xoay |
 | `API_CORS_ORIGINS` | `http://localhost:5180` | Phân tách bằng dấu phẩy |
 | `API_POLICY_TZ` | `Asia/Ho_Chi_Minh` | Múi giờ đánh giá điều kiện `time`/`weekday` |
+| `API_RESEND_API_KEY` | (trống) | Key Resend, **chỉ cần quyền gửi**. Trống = mail chỉ ghi ra log (local). Để trong `.env`, không đưa vào git |
+| `API_MAIL_FROM` | (trống) | Địa chỉ gửi, thuộc domain đã verify trên Resend, ví dụ `no-reply@mail.maox.io.vn` |
+| `API_OTP_TTL_MINUTES` | 10 | Hạn của mã OTP |
+| `API_OTP_MAX_ATTEMPTS` / `API_OTP_RESEND_SECONDS` / `API_OTP_MAX_PER_HOUR` | 5 / 60 / 5 | Số lần nhập sai mỗi mã, giãn cách gửi lại, trần số mã mỗi giờ. Chưa truyền qua compose (mặc định trong code); muốn đổi thì thêm vào `environment` của `api` |
 | `WEB_API_URL` | `http://api:8010` (ngoài Docker: `http://localhost:8010`) | Địa chỉ API mà server Next gọi |
 | `WEB_SESSION_NAME` | `maox_core` | Tiền tố cookie |
 | `WEB_COOKIE_SECURE` | `0` | `1` khi chạy HTTPS |
@@ -50,7 +54,7 @@ app/
 ├── main.py            lifespan: mở pool → migrate → ensure_key → ensure_core; CORS; gắn router
 ├── core/              config · db (pool, Db, job_session, set_fields) · migrate · keys (JWT/JWKS) · auth (JWT, API key) · exceptions · schemas
 └── domains/
-    ├── auth/          đăng ký, đăng nhập, hồ sơ; sessions (JWT, refresh xoay vòng)
+    ├── auth/          đăng ký, đăng nhập, hồ sơ; sessions (JWT, refresh xoay vòng); otp.py (mã email)
     ├── apps/          router app + API key; deps (Actor, ViewApp, ConfigApp); bootstrap (maox_core, mục mặc định)
     ├── users/         router /apps/{code}/users + service tài khoản (tạo, sửa, khoá, xoá, vai trò toàn app, lời mời)
     ├── rbac/          router + service loại / quyền / vai trò / chính sách; catalog = chỗ ghi duy nhất
@@ -90,9 +94,9 @@ Next.js 15 App Router, React 19, TypeScript, `output: 'standalone'`. Trang là *
 web/
 ├── src/
 │   ├── app/                 chỉ routing + layout, giữ mỏng
-│   │   ├── (auth)/          login, signup
+│   │   ├── (auth)/          login, signup, forgot-password
 │   │   ├── (dashboard)/     layout (AppShell + AuthProvider), apps, apps/[code]/[tab], profile
-│   │   ├── api/             auth/login|signup|logout (đặt cookie) và [...path] (proxy)
+│   │   ├── api/             auth/login|signup|logout (đặt cookie), auth/[action] (verify-email, resend-otp, forgot-password, reset-password) và [...path] (proxy)
 │   │   └── error.tsx, not-found.tsx, manifest.ts, pwa-icon/
 │   ├── features/            mỗi tính năng tự chứa, khớp domain backend
 │   │   ├── auth/            đăng nhập, đăng ký, hồ sơ, menu người dùng
@@ -122,7 +126,7 @@ Mỗi feature có cùng khuôn: `api.ts` (hàm gọi API) · `schemas.ts` (zod c
 - **Đọc**: `useXxx(code)` = `useQuery` với khoá `['apps', code, loại]`; `queryGate(...)` hiển thị skeleton / lỗi kèm "Thử lại".
 - **Ghi**: `useApiMutation(fn, [khoá cần làm mới])`; sau khi xong, mọi dữ liệu dưới `['apps', code]` được làm mới. Form kiểm bằng zod (`parseForm`) trước khi gửi.
 - **Phiên**: `/api/auth/login` đổi mật khẩu lấy token rồi đặt cookie `maox_core_at` (hết hạn sớm hơn token 60 giây) và `maox_core_rt`. Proxy thiếu `_at` hoặc bị 401 thì **tự refresh một lần** và gắn cookie mới vào response. Hết phiên → 401 → `api-client` chuyển về `/login`.
-- **Proxy chỉ cho** nhóm `apps` và `me` (`PROXY_PREFIXES`); `login`/`signup`/`logout` có route riêng, `signup` tự gắn `app_code=maox_core`.
+- **Proxy chỉ cho** nhóm `apps` và `me` (`PROXY_PREFIXES`); `login`/`signup`/`logout` và bốn endpoint OTP (`auth/[action]`) có route riêng, đều tự gắn `app_code=maox_core`.
 - **Tìm kiếm** (`UrlSearch`) và **mở panel tạo mới** (`?new=1`) nằm trong URL; `page.tsx` (Server Component, mỏng) đọc `searchParams` rồi truyền xuống feature.
 - **Kiểu API**: `npm run gen:api` sinh lại `types/api.d.ts` từ `/openapi.json` khi backend đổi schema; feature lấy kiểu qua `Schemas['TênOut']`.
 - Giờ hiển thị theo múi giờ cố định `Asia/Ho_Chi_Minh`.
@@ -169,6 +173,7 @@ Thêm vào `Rule.attr` (`rbac/schemas.py`) và `_rule` (`access/engine.py`) kèm
 | File | Phủ |
 |---|---|
 | `test_auth` | đăng ký/đăng nhập, JWKS, refresh xoay vòng + ân hạn + dùng lại, đăng xuất, đổi mật khẩu, xoay khoá |
+| `test_otp` | chưa xác minh không đăng nhập được, nội dung mail tối thiểu, hết lượt nhập sai và dùng một lần, giới hạn gửi lại, mã mới thay mã cũ, quên/đặt lại mật khẩu (thu hồi phiên), mã `verify` không đặt lại được mật khẩu, trả lời giống nhau với email lạ |
 | `test_apps` | tạo app, bootstrap, API key, quyền Core, mô tả quyền |
 | `test_rbac` | loại, quyền, vai trò, chính sách, Super User |
 | `test_engine` | điều kiện chính sách (thuần, không DB) |

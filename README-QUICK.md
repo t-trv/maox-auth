@@ -29,7 +29,7 @@ cd web && npm run typecheck && npm test
 cd web && npm run gen:api                   # sinh lại types/api.d.ts khi backend đổi schema
 ```
 
-Cấu hình: **một** file `.env` ở gốc (mẫu `.env.example`). Tiền tố `POSTGRES_*`, `API_*`, `WEB_*`. Local không cần `.env`. Prod: xem README chính.
+Cấu hình: **một** file `.env` ở gốc (mẫu `.env.example`). Tiền tố `POSTGRES_*`, `API_*`, `WEB_*`. Local không cần `.env` (mail OTP chỉ ghi ra log; muốn gửi thật điền `API_RESEND_API_KEY` và `API_MAIL_FROM`). Prod: xem README chính.
 
 ## 3. Ba lớp gọi API (gốc `/api/v1`)
 
@@ -61,7 +61,7 @@ Mã quyền: `<loại>:<hành động>`, ví dụ `space:view`. Mỗi app tạo 
 
 1. Web Core: tạo app → lấy `app code`; có backend thì tạo API key (hiện **một lần**).
 2. Backend đặt `MAOX_URL`, `MAOX_APP_CODE`, `MAOX_API_KEY`; khi khởi động `PUT /service/manifest`.
-3. Người dùng đăng nhập thẳng Core: `POST /auth/login {app_code, login, password}`.
+3. Người dùng đăng ký/đăng nhập thẳng Core: `POST /auth/signup` → `POST /auth/verify-email {app_code, email, code}` (mã 6 số gửi qua email) → `POST /auth/login {app_code, login, password}`. Quên mật khẩu: `/auth/forgot-password`, `/auth/reset-password`. Chưa xác minh thì login trả 403 `EMAIL_NOT_VERIFIED`. App khách không tự gửi mail/OTP.
 4. Mỗi request: verify JWT bằng JWKS (cache theo `kid`), kiểm `exp` và `app == MAOX_APP_CODE`.
 5. Cần quyền: `/service/check` hoặc `/service/check/batch`; danh sách: `/service/accessible` hay `/service/entities/visible`; thao tác nhạy cảm: thêm `/service/sessions/check`.
 
@@ -97,7 +97,7 @@ Backend khách phải tự kiểm quyền người dùng trước khi gọi endp
 
 ## 6. Mã lỗi hay gặp
 
-`LOGIN_FAILED` 401 · `TOKEN_INVALID` 401 · `SESSION_ENDED` 401 · `API_KEY_INVALID` 401 · `FORBIDDEN` 403 · `ROLE_ESCALATION` 403 · `CORE_ONLY` 403 · `ACCOUNT_LOCKED` 403 · `APP_PAUSED` 403 · `*_MANAGED` 409 · `TYPE_IN_USE` 409 · `PARENT_NOT_ALLOWED` 422 · `MANIFEST_*_UNKNOWN` 422. Bảng đầy đủ: [.docs/03-api.md](.docs/03-api.md) mục 7.
+`LOGIN_FAILED` 401 · `TOKEN_INVALID` 401 · `SESSION_ENDED` 401 · `API_KEY_INVALID` 401 · `FORBIDDEN` 403 · `ROLE_ESCALATION` 403 · `CORE_ONLY` 403 · `ACCOUNT_LOCKED` 403 · `EMAIL_NOT_VERIFIED` 403 · `OTP_INVALID` 400 · `APP_PAUSED` 403 · `*_MANAGED` 409 · `TYPE_IN_USE` 409 · `PARENT_NOT_ALLOWED` 422 · `MANIFEST_*_UNKNOWN` 422. Bảng đầy đủ: [.docs/03-api.md](.docs/03-api.md) mục 7.
 
 ## 7. Sửa code API (`api/app/`)
 
@@ -125,4 +125,4 @@ Thêm endpoint: schema → service (+ audit) → router mỏng (commit) → test
 
 ## 9. Chưa làm (đừng giả định đã có)
 
-Chặn dò mật khẩu (đang dựa rate limit ở proxy) · gửi email mời · xác thực email · tắt tự đăng ký · chia sẻ app cho tài khoản Core khác · lọc/phân trang nhật ký · form chính sách chưa có thứ/phạm vi nút/chọn quyền · `/my` chưa truyền IP vào `context` · webhook. Danh sách đầy đủ: [.docs/06-lo-trinh.md](.docs/06-lo-trinh.md).
+Chặn dò mật khẩu (đang dựa rate limit ở proxy) · gửi email mời · tắt tự đăng ký · chia sẻ app cho tài khoản Core khác · lọc/phân trang nhật ký · form chính sách chưa có thứ/phạm vi nút/chọn quyền · `/my` chưa truyền IP vào `context` · webhook. Danh sách đầy đủ: [.docs/06-lo-trinh.md](.docs/06-lo-trinh.md).

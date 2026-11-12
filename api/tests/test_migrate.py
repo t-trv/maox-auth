@@ -19,6 +19,8 @@ def test_legacy_db_is_baselined_then_upgraded(client):
     with job_session() as c:
         c.execute("DROP TABLE schema_migrations")
         c.execute("ALTER TABLE permissions DROP COLUMN description")
+        c.execute("DROP TABLE email_otps")
+        c.execute("ALTER TABLE users DROP COLUMN email_unverified")
         c.execute("ALTER TABLE apps DROP COLUMN manifest_version, DROP COLUMN manifest_body, DROP COLUMN manifest_result, DROP COLUMN manifest_at")
-    assert m.migrate() == ["0002_permission_description", "0003_manifest_state"]
-    assert versions()[:3] == ["0001_init", "0002_permission_description", "0003_manifest_state"]
+    assert m.migrate() == ["0002_permission_description", "0003_manifest_state", "0004_email_otp"]
+    assert versions()[:4] == ["0001_init", "0002_permission_description", "0003_manifest_state", "0004_email_otp"]

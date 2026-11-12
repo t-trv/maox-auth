@@ -24,6 +24,20 @@ def client():
         yield cl
 
 
+MAILS: list[tuple[str, str, str]] = []  # (to, subject, text) các mail đã "gửi"
+
+
+@pytest.fixture(autouse=True)
+def fake_mail(monkeypatch):
+    MAILS.clear()
+    monkeypatch.setattr("app.core.mail.send", lambda to, subject, text: MAILS.append((to, subject, text)))
+
+
+def last_code(email) -> str:
+    """Mã OTP trong mail gần nhất gửi tới email."""
+    return next(t for to, _, t in reversed(MAILS) if to == email).split(":")[1].split()[0]
+
+
 def uniq(prefix="t") -> str:
     return f"{prefix}{uuid.uuid4().hex[:8]}"
 
@@ -34,10 +48,13 @@ def login(client, email, app_code="maox_core", password="password123"):
     return {"Authorization": f"Bearer {r.json()['access_token']}"}
 
 
-def signup(client, app_code="maox_core", **kw):
+def signup(client, app_code="maox_core", verify=True, **kw):
     email = kw.pop("email", f"{uniq()}@x.vn")
     r = client.post("/api/v1/auth/signup", json={"app_code": app_code, "email": email, "password": "password123", **kw})
     assert r.status_code == 201, r.text
+    if verify:
+        v = client.post("/api/v1/auth/verify-email", json={"app_code": app_code, "email": email, "code": last_code(email)})
+        assert v.status_code == 204, v.text
     return email, r.json()
 
 

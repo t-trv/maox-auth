@@ -12,6 +12,13 @@ class Settings:
     refresh_grace_seconds = int(os.getenv("API_REFRESH_GRACE_SECONDS", "30"))
     cors_origins = [o for o in os.getenv("API_CORS_ORIGINS", "http://localhost:5180").split(",") if o]
     core_app_code = "maox_core"
+    # OTP email (Resend). Thiếu API key thì chỉ ghi mail ra log (dev).
+    resend_api_key = os.getenv("API_RESEND_API_KEY", "")
+    mail_from = os.getenv("API_MAIL_FROM", "")
+    otp_ttl_minutes = int(os.getenv("API_OTP_TTL_MINUTES", "10"))
+    otp_max_attempts = int(os.getenv("API_OTP_MAX_ATTEMPTS", "5"))
+    otp_resend_seconds = int(os.getenv("API_OTP_RESEND_SECONDS", "60"))
+    otp_max_per_hour = int(os.getenv("API_OTP_MAX_PER_HOUR", "5"))
     policy_tz = os.getenv("API_POLICY_TZ", "Asia/Ho_Chi_Minh")
 
 

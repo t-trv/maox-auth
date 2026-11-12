@@ -41,7 +41,7 @@ Cả repo chỉ có **một** file env ở gốc, mẫu là [.env.example](.env.
 | `API_*` | api | `API_CORS_ORIGINS`, `API_JWT_TTL_MINUTES` |
 | `WEB_*` | web-core | `WEB_COOKIE_SECURE`, `WEB_SESSION_NAME` |
 
-Biến nào không đặt thì dùng mặc định trong `docker-compose.yml` (chạy được ngay ở local). Danh sách đầy đủ: [.docs/05-kien-truc.md](.docs/05-kien-truc.md) mục 2.
+Biến nào không đặt thì dùng mặc định trong `docker-compose.yml` (chạy được ngay ở local). Gửi OTP qua Resend cần `API_RESEND_API_KEY` và `API_MAIL_FROM` (domain đã verify); để trống thì mã chỉ ghi ra log. Danh sách đầy đủ: [.docs/05-kien-truc.md](.docs/05-kien-truc.md) mục 2.
 
 ## Chạy ở local
 

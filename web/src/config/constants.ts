@@ -4,7 +4,8 @@ export const CORE_APP_CODE = 'maox_core'
 export const LOGIN_PATH = '/login'
 export const APP_TZ = 'Asia/Ho_Chi_Minh'
 export const SIGNUP_PATH = '/signup'
-export const PUBLIC_PATHS = [LOGIN_PATH, SIGNUP_PATH]
+export const FORGOT_PATH = '/forgot-password'
+export const PUBLIC_PATHS = [LOGIN_PATH, SIGNUP_PATH, FORGOT_PATH]
 /** Route proxy `/api/*` chỉ chuyển tiếp các nhóm đường dẫn này sang Maox Auth (login/signup/logout có route riêng) */
 export const PROXY_PREFIXES = ['apps', 'me']
 /** Access token hết hạn sớm hơn thực tế chừng này giây để proxy kịp refresh */

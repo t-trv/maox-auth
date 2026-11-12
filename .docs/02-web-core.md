@@ -6,7 +6,7 @@ Trang quản trị của Maox Auth, cổng **5180**, thư mục `web/`. Dùng b�
 
 | Route | Màn |
 |---|---|
-| `/login`, `/signup` | Đăng nhập, đăng ký tài khoản Core |
+| `/login`, `/signup`, `/forgot-password` | Đăng nhập, đăng ký, quên mật khẩu (tài khoản Core). Không cần đăng nhập |
 | `/apps` | Danh sách ứng dụng (trang chủ) |
 | `/apps/{code}/{tab}` | Chi tiết một app, 8 tab |
 | `/profile` | Trang **Thêm**: hồ sơ, tổ chức, đổi mật khẩu, đăng xuất |
@@ -52,7 +52,7 @@ Mọi lỗi API hiện nguyên `message`; hành động ghi xong tự làm mới
 ## 3. Tài khoản
 
 ### Đăng nhập `/login`
-Email + mật khẩu, app code ngầm định `maox_core`. Sai → thông báo chung (không lộ email có tồn tại). Thành công → route `/api/auth/login` đặt hai cookie HttpOnly `maox_core_at` (access) và `maox_core_rt` (refresh), token không trả về trình duyệt → `/apps`.
+Email + mật khẩu, app code ngầm định `maox_core`. Sai → thông báo chung (không lộ email có tồn tại). Tài khoản chưa xác minh (`EMAIL_NOT_VERIFIED`) → chuyển sang bước nhập mã (xem Đăng ký). Có liên kết **Quên mật khẩu?**. Thành công → route `/api/auth/login` đặt hai cookie HttpOnly `maox_core_at` (access) và `maox_core_rt` (refresh), token không trả về trình duyệt → `/apps`.
 
 ### Đăng ký `/signup`
 | Trường | Ràng buộc |
@@ -62,7 +62,12 @@ Email + mật khẩu, app code ngầm định `maox_core`. Sai → thông báo c
 | Tên tổ chức | Bắt buộc |
 | Mật khẩu | Tối thiểu 8 ký tự |
 
-Server tạo user, một tài nguyên `tenant` mang tên tổ chức, gán user vai trò `tenant_owner` trên đó, rồi tự đăng nhập. App tạo sau nằm dưới tổ chức này.
+Server tạo user ở trạng thái chờ xác minh, một tài nguyên `tenant` mang tên tổ chức, gán user vai trò `tenant_owner` trên đó, rồi gửi mã OTP 6 số qua email. Form chuyển sang **bước xác minh**: nhập mã, có nút **Gửi lại mã**; đúng thì về `/login` (không tự đăng nhập). App tạo sau nằm dưới tổ chức này.
+
+### Quên mật khẩu `/forgot-password`
+Hai bước trên một trang. (1) Nhập email → **Gửi mã**. (2) Nhập mã + mật khẩu mới (≥ 8 ký tự) → **Đặt lại mật khẩu**, xong về `/login`; mọi phiên cũ bị đăng xuất. Câu thông báo ở bước 2 luôn trung tính ("Nếu email … có tài khoản…"), không lộ email có tồn tại. Có nút **Gửi lại mã**.
+
+Quy tắc mã (hạn, số lần nhập sai, giới hạn gửi lại): [API](03-api.md#2-người-dùng-auth-me).
 
 ### Hồ sơ `/profile`
 Thẻ tài khoản (tên, email), nhóm **Tổ chức**, nhóm **Tài khoản** gồm **Đổi mật khẩu** (mở sheet; các phiên khác bị đăng xuất, phiên hiện tại giữ) và **Đăng xuất**.

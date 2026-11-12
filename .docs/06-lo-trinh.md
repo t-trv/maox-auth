@@ -4,7 +4,7 @@ Hiện trạng và việc chưa làm. Mỗi mục: ✅ có · 🟡 đã chốt h
 
 ## Đã có
 
-Đăng ký/đăng nhập theo app, JWT RS256 + JWKS, refresh xoay vòng · cây tài nguyên với kế thừa · loại, quyền (có mô tả), vai trò, 3 nguồn `builtin|manifest|custom` · gán vai trò toàn app và theo nút · Super User · chính sách giờ/IP/thứ · mời qua email, chống leo quyền · manifest idempotent · `/service`, `/my` · nhật ký · API key · migration có phiên bản · Web Core 8 tab.
+Đăng ký có xác minh email bằng OTP, quên mật khẩu bằng OTP (Resend), đăng nhập theo app, JWT RS256 + JWKS, refresh xoay vòng · cây tài nguyên với kế thừa · loại, quyền (có mô tả), vai trò, 3 nguồn `builtin|manifest|custom` · gán vai trò toàn app và theo nút · Super User · chính sách giờ/IP/thứ · mời qua email, chống leo quyền · manifest idempotent · `/service`, `/my` · nhật ký · API key · migration có phiên bản · Web Core 8 tab.
 
 ## Việc đã chốt, chưa làm 🟡
 
@@ -21,7 +21,7 @@ Hiện trạng và việc chưa làm. Mỗi mục: ✅ có · 🟡 đã chốt h
 ## Cần quyết định ⚪
 
 **Tài khoản và app**
-- Bắt buộc xác thực email (Core, từng app)? Hiện không.
+- Xác thực email đã bắt buộc với tài khoản **tự đăng ký** (mọi app). Còn mở: bắt tài khoản cũ xác minh lại? Dọn bản ghi `email_otps` hết hạn? Chặn "chiếm email" (ai đó đăng ký trước bằng email người khác rồi giữ mật khẩu)?
 - Cho app **tắt tự đăng ký** (app nội bộ chỉ vào bằng lời mời)? Hiện mọi người biết app code đều đăng ký được, và người mới chưa có vai trò nào.
 - Chia sẻ quyền quản lý app cho tài khoản Core khác (quyền `app:share` và vai trò `app_manager` đã có, chưa có giao diện).
 - Thùng rác cho app xoá mềm (khôi phục, xoá thật khi nào).

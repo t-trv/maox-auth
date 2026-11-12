@@ -11,7 +11,7 @@ PostgreSQL 16, truy cập bằng SQL thuần (psycopg3). **Nguồn sự thật c
 | Khi nào chạy | Lúc API khởi động (`core/migrate.py`), dưới khoá `pg_advisory_xact_lock(7310001)` nên nhiều instance khởi động cùng lúc vẫn an toàn |
 | Lỗi | File lỗi bị rollback và API **không khởi động** |
 | DB cũ (có `apps`, chưa có `schema_migrations`) | Coi như đã chạy file đầu, chạy tiếp từ file sau |
-| Hiện có | `0001_init` (toàn bộ schema), `0002_permission_description` (cột `permissions.description`) |
+| Hiện có | `0001_init` (toàn bộ schema), `0002_permission_description` (cột `permissions.description`), `0003_manifest_state` (trạng thái manifest ở `apps`), `0004_email_otp` (`users.email_unverified`, bảng `email_otps`) |
 
 Đổi schema: thêm file mới `NNNN_…` (không sửa file đã chạy), kèm test nếu có logic. Kiểm thử `test_migrate.py` bảo đảm chạy một lần và nâng cấp DB cũ.
 
@@ -22,7 +22,7 @@ Mọi bảng của một app mang `app_id` và `ON DELETE CASCADE` từ `apps`. 
 | Nhóm | Bảng | Vai trò và ràng buộc chính |
 |---|---|---|
 | Ứng dụng | `apps` | `code` duy nhất `^[a-z][a-z0-9_]*$`; `status` `active`\|`paused`; `core_entity_id` (nút `app` trong `maox_core`); `access_ttl_minutes`; `deleted_at` (xoá mềm); `manifest_version` (int, NULL = chưa nhận), `manifest_body`, `manifest_result` (jsonb), `manifest_at` — manifest mới nhất đã áp dụng |
-| Tài khoản | `users` | `UNIQUE(app_id, lower(email))`, `UNIQUE(app_id, username)`, `CHECK(email OR username)`; `status` `active`\|`locked`; `is_superuser`; `must_change_password` |
+| Tài khoản | `users` | `UNIQUE(app_id, lower(email))`, `UNIQUE(app_id, username)`, `CHECK(email OR username)`; `status` `active`\|`locked`; `is_superuser`; `must_change_password`; `email_unverified` (true chỉ với tài khoản tự đăng ký chưa nhập mã; chặn đăng nhập) |
 | | `user_sessions` | Một phiên = chuỗi refresh token xoay vòng: `token_hash`, `prev_token_hash` (ân hạn), `expires_at`, `absolute_expires_at`, `revoked_at` |
 | | `api_keys` | `key_prefix` (hiển thị), `key_hash` (băm, duy nhất), `revoked_at`, `last_used_at` |
 | Cây | `resource_types` | `UNIQUE(app_id, code)`; `is_container`, `allowed_parent_types text[]`, `attr_schema jsonb`, `source`, `archived_at` |
@@ -33,6 +33,7 @@ Mọi bảng của một app mang `app_id` và `ON DELETE CASCADE` từ `apps`. 
 | | `role_assignments` | `(user, role, entity?)`; `entity_id` NULL = toàn app; `expires_at`; `UNIQUE NULLS NOT DISTINCT (user_id, role_id, entity_id)` |
 | | `policies` | `effect`, `role_id`/`user_id` (tối đa một), `entity_id`, `permissions text[]`, `condition jsonb`, `enabled` |
 | Mời | `invitations` | `(entity, lower(email))` duy nhất; `role_id`; `expires_at` (14 ngày); xoá khi được nhận |
+| Mã OTP email | `email_otps` | `user_id` (cascade), `purpose` `verify`\|`reset`, `code_hash` (bcrypt, không lưu mã gốc), `attempts` (số lần nhập sai), `expires_at`, `used_at` (đã dùng hoặc đã bị mã mới thay); chỉ mục `(user_id, purpose, created_at DESC)`. Bản ghi cũ chưa được dọn tự động |
 | Nhật ký | `audit_logs` | `bigserial`; `actor_user_id`, `action`, `object_type`, `object_id`, `before`, `after`; chỉ mục `(app_id, id DESC)` |
 
 `source` ở `resource_types`, `permissions`, `roles`: `builtin` \| `manifest` \| `custom` (mặc định `custom`), xem [Mô hình](01-mo-hinh.md#nguồn-gốc-source).

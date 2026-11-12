@@ -1,6 +1,7 @@
 'use client'
 
 import Link from 'next/link'
+import { useRouter } from 'next/navigation'
 import { useState, type ChangeEvent, type FormEvent } from 'react'
 import { Button, ErrorText, Field, Input } from '@/components/ui'
 import { LOGIN_PATH } from '@/config'
@@ -8,21 +9,27 @@ import { errorMessage, parseForm } from '@/lib'
 import { useSignup } from '../hooks/use-auth-actions'
 import { PASSWORD_MIN, signupSchema } from '../schemas'
 import { AuthShell } from './auth-shell'
+import { OtpStep } from './otp-step'
 
 export function SignupForm({ title }: { title: string }) {
   const [v, setV] = useState({ email: '', name: '', org: '', password: '' })
   const [error, setError] = useState('')
-  const { run, isPending } = useSignup()
+  const [verifying, setVerifying] = useState('')
+  const router = useRouter()
+  const { mutateAsync, isPending } = useSignup()
   const set = (k: keyof typeof v) => (e: ChangeEvent<HTMLInputElement>) => setV({ ...v, [k]: e.target.value })
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     setError('')
     try {
-      await run(parseForm(signupSchema, v))
+      const input = parseForm(signupSchema, v)
+      await mutateAsync(input)
+      setVerifying(input.email)
     } catch (err) {
       setError(errorMessage(err))
     }
   }
+  if (verifying) return <OtpStep email={verifying} onVerified={() => router.push(LOGIN_PATH)} />
   return (
     <AuthShell title={title} subtitle="Tạo tài khoản mới">
       <form onSubmit={submit} className="form">

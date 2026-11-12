@@ -2,21 +2,22 @@
 services:
   postgres:
     ports:
-      - "5436:5432"
+      - "8012:5432"
 
   api:
     ports:
-      - "8010:8010"
+      - "8011:8010"
 
   web-core:
+    networks: [default, maox-internal]  # để gateway local vào được
     ports:
-      - "5180:3000"
+      - "8010:3000"
 
   docs:
     image: nginx:1.27-alpine
     container_name: maox_auth_docs
     restart: unless-stopped
     ports:
-      - "3030:80"
+      - "8013:80"
     volumes:
       - ./.docs:/usr/share/nginx/html:ro
