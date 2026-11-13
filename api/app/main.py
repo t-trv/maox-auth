@@ -13,6 +13,7 @@ from .core.schemas import HealthOut, JwksOut
 from .domains.apps import router as apps
 from .domains.apps.bootstrap import ensure_core
 from .domains.auth import router as auth
+from .domains.entities import router as entities
 from .domains.events import router as events
 from .domains.manifest import router as manifest
 from .domains.my import router as my
@@ -36,7 +37,7 @@ app = FastAPI(title="Maox Auth API", version="0.1.0", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_credentials=True,
                    allow_methods=["*"], allow_headers=["*"])
 exceptions.install(app)
-for r in (auth, apps, users, rbac, events, manifest, service_api, my):
+for r in (auth, apps, users, rbac, entities, events, manifest, service_api, my):
     app.include_router(r.router)
 
 

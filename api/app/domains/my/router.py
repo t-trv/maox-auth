@@ -56,10 +56,10 @@ def my_entities(me: Me, db: Db):
 
 @router.post("/entities", status_code=201, response_model=EntityOut)
 def create_entity(body: EntityIn, me: Me, db: Db):
-    """Có parent_id: cần `<loại>:create` trên nút cha. Gốc: ai cũng tạo được, người tạo thành chủ sở hữu + admin."""
+    """Cần `<loại>:create`: trên nút cha, hoặc cấp toàn app nếu là nút gốc (người tạo gốc thành chủ sở hữu + admin)."""
     if body.parent_id:
         _entity(db, me, body.parent_id)
-        engine.require(db, me["sub"], f"{body.type}:create", body.parent_id)
+    engine.require(db, me["sub"], f"{body.type}:create", body.parent_id)
     out = entities.create_entity(db, me["app_id"], me["sub"], body.type, body.name, body.parent_id, body.attrs,
                                  None if body.parent_id else me["sub"])
     db.commit()

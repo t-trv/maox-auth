@@ -8,7 +8,7 @@ import '@/styles/globals.css'
 export const metadata: Metadata = {
   title: PWA.name,
   description: 'Quản trị ứng dụng, vai trò và quyền truy cập',
-  icons: { icon: '/pwa-icon/192', apple: '/pwa-icon/180' },
+  icons: { icon: '/favicon.svg', apple: '/pwa-icon/180' },
   appleWebApp: { capable: true, title: PWA.shortName, statusBarStyle: 'default' },
 }
 

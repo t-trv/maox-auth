@@ -94,6 +94,7 @@ a.row-main:active, button.row-main:active, .action-item:active { transform: scal
 
 /* ---------- thẻ, danh sách ---------- */
 .card { padding: var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-xl); background: var(--surface); }
+.empty::before { content: ""; display: block; height: var(--art-empty); margin-bottom: var(--space-3); background: url("/05_cat_sleeping.png") center / contain no-repeat; }
 .empty { padding: var(--space-8) var(--space-4); border: 1px solid var(--line); border-radius: var(--radius-xl); background: var(--surface); color: var(--muted); text-align: center; }
 .toolbar { display: flex; align-items: center; gap: var(--space-2); }
 .toolbar > .btn-add:only-child { margin-left: auto; }
@@ -108,7 +109,7 @@ a.row-main:active, button.row-main:active, .action-item:active { transform: scal
 .list { display: grid; overflow: hidden; border: 1px solid var(--line); border-radius: var(--radius-xl); background: var(--surface); list-style: none; }
 .list > * + * { border-top: 1px solid var(--line); }
 .row { position: relative; display: flex; align-items: center; min-height: var(--row-h); background: var(--surface); }
-.row-main { flex: 1; display: flex; align-items: center; gap: var(--space-3); min-width: 0; min-height: var(--row-h); padding: var(--space-2) var(--space-4); color: inherit; }
+.row-main { flex: 1; display: flex; align-items: center; gap: var(--space-3); min-width: 0; min-height: var(--row-h); padding: var(--space-2) var(--space-4) var(--space-2) calc(var(--space-4) + var(--depth, 0) * var(--space-5)); color: inherit; }
 .row-text { flex: 1; display: grid; min-width: 0; }
 .row-text b { overflow: hidden; font-weight: 600; text-overflow: ellipsis; white-space: nowrap; }
 .row-text small { display: -webkit-box; overflow: hidden; color: var(--muted); font-size: var(--text-xs); -webkit-box-orient: vertical; -webkit-line-clamp: 2; }
@@ -179,10 +180,18 @@ a.row-main:active, button.row-main:active, .action-item:active { transform: scal
 .toast { animation: enter var(--dur) var(--ease); position: fixed; right: var(--space-4); bottom: calc(var(--tabbar-h) + var(--space-4) + env(safe-area-inset-bottom)); left: var(--space-4); z-index: var(--z-toast); padding: var(--space-3) var(--space-4); border-radius: var(--radius); background: var(--ink); color: var(--on-ink); }
 
 /* ---------- đăng nhập / đăng ký / lỗi ---------- */
-.auth { display: grid; place-items: center; min-height: 100dvh; padding: var(--space-4); }
+.wordmark { display: block; height: var(--wordmark-h); aspect-ratio: 847 / 208; background: currentColor; color: var(--brand); mask: url("/brandname.svg") center / contain no-repeat; }
+.auth { display: grid; grid-template-rows: auto 1fr; min-height: 100dvh; padding: var(--space-4); }
+.auth-top { display: flex; align-items: center; min-height: var(--tap-min); }
+.auth-main { display: grid; place-items: center; padding-bottom: var(--space-10); }
+.auth-col { display: grid; justify-items: center; gap: var(--space-4); width: 100%; max-width: 400px; }
+.auth-art { position: relative; justify-self: start; }
+.auth-mascot { display: block; width: var(--art-auth); height: auto; }
+.auth-spark { position: absolute; top: 0; right: calc(-1 * var(--space-6)); width: var(--art-spark); height: auto; }
 .auth-box { display: grid; gap: var(--space-4); width: 100%; max-width: 400px; padding: var(--space-6); border: 1px solid var(--line); border-radius: var(--radius-xl); background: var(--surface); }
 .auth-box h1 { font-size: var(--text-xl); }
-.brand { font-size: var(--text-lg); font-weight: 700; }
+.brand-block { display: grid; gap: var(--space-1); padding: 0 var(--space-3) var(--space-4); border-bottom: 1px solid var(--line); }
+.brand { font-size: var(--text-lg); font-weight: 600; }
 .sub { color: var(--muted); }
 .auth-link { display: grid; place-items: center; min-height: var(--tap-min); color: var(--muted); }
 .auth-link b { color: var(--ink); }

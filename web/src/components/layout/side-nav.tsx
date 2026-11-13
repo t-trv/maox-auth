@@ -10,7 +10,7 @@ export function SideNav({ footer }: { footer: ReactNode }) {
   const path = usePathname()
   return (
     <aside className="sidenav">
-      <Link href={HOME_PATH} className="brand">Maox</Link>
+      <Link href={HOME_PATH} className="brand-block" aria-label="Maox"><span className="wordmark" aria-hidden /></Link>
       <nav aria-label="Điều hướng chính">
         {NAV.map(({ to, label, icon: Glyph }) => (
           <Link key={to} href={to} className={`side-link ${isNavActive(path, to) ? 'active' : ''}`} aria-current={isNavActive(path, to) ? 'page' : undefined}>

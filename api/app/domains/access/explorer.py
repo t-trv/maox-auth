@@ -43,7 +43,8 @@ def visible_entities(db: Connection, app_id, body: VisibleIn) -> VisibleOut:
                      and (not t["allowed_parent_types"] or r["type"] in t["allowed_parent_types"])]
         items.append(VisibleEntityOut(**r, caps=EntityCaps(update=r["id"] in update, delete=r["id"] in delete, invite=r["id"] in invite),
                                       creatable=creatable))
-    roots = [t["code"] for t in live if t["is_container"] and not t["allowed_parent_types"]]
+    roots = [t["code"] for t in live if t["is_container"] and not t["allowed_parent_types"]
+             and engine.check(db, body.user_id, f"{t['code']}:create", None, ctx)]
     return VisibleOut(items=items, root_types=roots)
 
 

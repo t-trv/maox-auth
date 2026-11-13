@@ -15,6 +15,7 @@ export const NAV: NavItem[] = [
 export const APP_TABS = [
   ['overview', 'Tổng quan'],
   ['users', 'Người dùng'],
+  ['tree', 'Cây tài nguyên'],
   ['types', 'Tài nguyên'],
   ['roles', 'Vai trò'],
   ['permissions', 'Quyền'],

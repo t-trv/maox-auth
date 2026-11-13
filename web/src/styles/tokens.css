@@ -3,6 +3,9 @@
    Phong cách: app quản trị, tối giản. Nền xám nhạt, khối trắng viền mảnh, bo góc nhỏ, nhấn bằng đen than. */
 
 :root {
+  /* thương hiệu (lấy từ logo) */
+  --brand: #38678e;
+
   /* màu nền */
   --ground: #f6f7f9;       /* nền trang */
   --surface: #ffffff;      /* thẻ, panel, thanh điều hướng */
@@ -63,6 +66,10 @@
   --sheet-h: 90dvh;        /* chiều cao tối đa bottom sheet */
   --tap-min: 44px;         /* vùng chạm tối thiểu (mobile) */
   --topbar-h: 56px;        /* thanh trên (mobile) */
+  --wordmark-h: 24px;      /* tên thương hiệu */
+  --art-auth: 112px;       /* linh vật ở màn đăng nhập */
+  --art-spark: 28px;
+  --art-empty: 88px;       /* linh vật ở trạng thái trống */
 
   /* bóng */
   --shadow-pop: 0 8px 28px rgba(23, 24, 26, 0.1);   /* dropdown, menu */

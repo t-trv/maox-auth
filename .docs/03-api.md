@@ -54,7 +54,7 @@ Dành cho app chạy ở trình duyệt, không backend, không API key. App l�
 | `GET` | `/my/resource-types` | – | Loại tài nguyên của app |
 | `GET` | `/my/roles` | – | Vai trò của app (cho ô chọn khi mời) |
 | `GET` | `/my/entities` | – | Cây mình xem được: nút kèm `caps {update, delete, invite}`; cả cây kèm `creatable` (loại tạo được bên trong) và `root_types` |
-| `POST` | `/my/entities` | `<loại>:create` trên cha | `{type, name, parent_id?, attrs?}`. Không `parent_id` = nút gốc: ai cũng tạo được (loại container, không giới hạn cha); người tạo thành chủ và nhận `admin` |
+| `POST` | `/my/entities` | `<loại>:create` trên cha | `{type, name, parent_id?, attrs?}`. Không `parent_id` = nút gốc (loại container, không giới hạn cha): cần `<loại>:create` cấp toàn app; người tạo thành chủ và nhận `admin` |
 | `GET` | `/my/entities/{id}` | `<loại>:view` | Một tài nguyên kèm `path` từ gốc |
 | `PATCH` | `/my/entities/{id}` | `<loại>:update` | `{name?, attrs?}` |
 | `DELETE` | `/my/entities/{id}` | `<loại>:delete` | Xoá cùng con cháu |

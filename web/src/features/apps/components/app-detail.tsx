@@ -4,6 +4,7 @@ import type { ReactNode } from 'react'
 import { PageHeader } from '@/components'
 import { Empty, Pill, queryGate } from '@/components/ui'
 import { HOME_PATH, type AppTab } from '@/config'
+import { TreeTab } from '@/features/entities'
 import { AuditTab } from '@/features/events'
 import { ManifestTab } from '@/features/manifest'
 import { PermissionsTab, PoliciesTab, RolesTab, TypesTab } from '@/features/rbac'
@@ -17,7 +18,7 @@ import { OverviewTab } from './overview-tab'
 
 type TabProps = { code: string; app: AppDetailData; q?: string }
 const TAB_VIEW: Record<AppTab, (p: TabProps) => ReactNode> = {
-  overview: OverviewTab, users: UsersTab, types: TypesTab, roles: RolesTab, permissions: PermissionsTab, policies: PoliciesTab, audit: AuditTab, integration: IntegrationTab, manifest: ManifestTab,
+  overview: OverviewTab, users: UsersTab, tree: TreeTab, types: TypesTab, roles: RolesTab, permissions: PermissionsTab, policies: PoliciesTab, audit: AuditTab, integration: IntegrationTab, manifest: ManifestTab,
 }
 
 export function AppDetailView({ code, tab, q }: { code: string; tab: AppTab; q?: string }) {
