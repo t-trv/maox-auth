@@ -16,5 +16,6 @@ ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 WEB_API_URL=${WEB_API_URL} WEB
 WORKDIR /srv
 COPY --from=build /src/.next/standalone ./
 COPY --from=build /src/.next/static ./.next/static
+COPY --from=build /src/public ./public
 EXPOSE 3000
 CMD ["node", "server.js"]

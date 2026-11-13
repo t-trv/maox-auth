@@ -15,6 +15,8 @@ class Settings:
     # OTP email (Resend). Thiếu API key thì chỉ ghi mail ra log (dev).
     resend_api_key = os.getenv("API_RESEND_API_KEY", "")
     mail_from = os.getenv("API_MAIL_FROM", "")
+    # Thư mục URL công khai chứa brandname.png (ảnh trong mail phải truy cập được từ Internet)
+    mail_assets_url = os.getenv("API_MAIL_ASSETS_URL", "https://auth.maox.io.vn/mail")
     otp_ttl_minutes = int(os.getenv("API_OTP_TTL_MINUTES", "10"))
     otp_max_attempts = int(os.getenv("API_OTP_MAX_ATTEMPTS", "5"))
     otp_resend_seconds = int(os.getenv("API_OTP_RESEND_SECONDS", "60"))
