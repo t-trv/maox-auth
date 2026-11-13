@@ -1665,6 +1665,8 @@ export interface components {
             email: string;
             /** Password */
             password: string;
+            /** Password Confirm */
+            password_confirm: string;
             /**
              * Name
              * @default

@@ -34,7 +34,7 @@ Refresh token xoay vòng: mỗi lần refresh nhận token mới; token cũ còn
 
 | Phương thức | Đường dẫn | Thân | Kết quả |
 |---|---|---|---|
-| `POST` | `/auth/signup` | `{app_code, email, password≥8, name?, org?}` | 201 `{user_id, tenant_entity_id?, verification_required: true}`. `org` chỉ dùng cho `maox_core` (tạo tổ chức). Tài khoản ở trạng thái **chờ xác minh email**, Core gửi mã OTP; chưa đăng nhập được cho tới khi `verify-email`. Lời mời đang chờ theo email được nhận ở lần đăng nhập đầu |
+| `POST` | `/auth/signup` | `{app_code, email, password≥8, password_confirm, name?, org?}` | 201 `{user_id, tenant_entity_id?, verification_required: true}`. `password_confirm` phải trùng `password`, lệch thì 400 `PASSWORD_MISMATCH`. `org` chỉ dùng cho `maox_core` (tạo tổ chức). Tài khoản ở trạng thái **chờ xác minh email**, Core gửi mã OTP; chưa đăng nhập được cho tới khi `verify-email`. Lời mời đang chờ theo email được nhận ở lần đăng nhập đầu |
 | `POST` | `/auth/verify-email` | `{app_code, email, code}` | 204, mở khoá đăng nhập. Sai/hết hạn → 400 `OTP_INVALID` |
 | `POST` | `/auth/resend-otp` | `{app_code, email}` | Luôn 204 (không lộ email có tồn tại, kể cả khi đang bị giới hạn gửi lại). Chỉ gửi nếu tài khoản đang chờ xác minh |
 | `POST` | `/auth/forgot-password` | `{app_code, email}` | Luôn 204, giống nhau dù email có tài khoản hay không. Có tài khoản `active` thì gửi mã đặt lại |
@@ -210,7 +210,7 @@ Thêm mã mới: khai báo ở service bằng `Conflict("MÃ", "…")` v.v. (xem
 
 1. Web Core: tạo app, lấy `app code`; (nếu có backend) tạo API key.
 2. Backend đặt `MAOX_URL`, `MAOX_APP_CODE`, `MAOX_API_KEY`; khởi động thì `PUT /service/manifest` (thử lại nếu Core chưa sẵn sàng).
-3. Người dùng đăng ký và đăng nhập thẳng với Core (app khách **không** tự làm OTP hay gửi mail): `/auth/signup` → nhập mã `/auth/verify-email` → `/auth/login` kèm `app_code`; quên mật khẩu qua `/auth/forgot-password` + `/auth/reset-password`. Web giữ token ở cookie HttpOnly. Giao diện của app khách chỉ cần gọi các endpoint này (xử lý `EMAIL_NOT_VERIFIED` bằng cách cho nhập mã).
+3. Người dùng đăng ký và đăng nhập thẳng với Core (app khách **không** tự làm OTP hay gửi mail): `/auth/signup` (form phải có ô **Nhập lại mật khẩu** và gửi kèm `password_confirm`, thiếu thì 422, lệch thì 400 `PASSWORD_MISMATCH`) → nhập mã `/auth/verify-email` → `/auth/login` kèm `app_code`; quên mật khẩu qua `/auth/forgot-password` + `/auth/reset-password`. Web giữ token ở cookie HttpOnly. Giao diện của app khách chỉ cần gọi các endpoint này (xử lý `EMAIL_NOT_VERIFIED` bằng cách cho nhập mã).
 4. Mỗi request: backend verify JWT bằng JWKS (cache theo `kid`, tải lại khi gặp `kid` lạ; kiểm `exp` và `app == MAOX_APP_CODE`, sai → 403), lấy `sub` làm `user_id`.
 5. Thao tác cần quyền: `/service/check` hoặc `/check/batch`; danh sách: `/service/accessible` hay `/entities/visible`. Thao tác nhạy cảm: thêm `/service/sessions/check`.
 

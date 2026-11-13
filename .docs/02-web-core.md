@@ -61,6 +61,7 @@ Email + mật khẩu, app code ngầm định `maox_core`. Sai → thông báo c
 | Họ tên | Tuỳ chọn |
 | Tên tổ chức | Bắt buộc |
 | Mật khẩu | Tối thiểu 8 ký tự |
+| Nhập lại mật khẩu | Phải trùng mật khẩu; form gửi cả hai trường, Core cũng kiểm lại |
 
 Server tạo user ở trạng thái chờ xác minh, một tài nguyên `tenant` mang tên tổ chức, gán user vai trò `tenant_owner` trên đó, rồi gửi mã OTP 6 số qua email. Form chuyển sang **bước xác minh**: nhập mã, có nút **Gửi lại mã**; đúng thì về `/login` (không tự đăng nhập). App tạo sau nằm dưới tổ chức này.
 

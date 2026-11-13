@@ -11,6 +11,8 @@ from .schemas import LoginIn, SignupIn
 
 def signup(db: Connection, body: SignupIn) -> tuple[dict, str | None]:
     """Trả (kết quả, mã OTP cần gửi tới email). Tài khoản chưa đăng nhập được cho tới khi xác minh email."""
+    if body.password != body.password_confirm:
+        raise BadRequest("PASSWORD_MISMATCH", "Mật khẩu nhập lại không khớp")
     a = db.execute("SELECT id, status FROM apps WHERE code = %s AND deleted_at IS NULL", (body.app_code,)).fetchone()
     if not a:
         raise NotFound("APP_NOT_FOUND", f"Không tìm thấy ứng dụng '{body.app_code}'")

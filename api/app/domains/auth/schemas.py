@@ -11,6 +11,7 @@ class SignupIn(BaseModel):
     app_code: str = settings.core_app_code
     email: EmailStr
     password: str = Field(min_length=8, max_length=200)
+    password_confirm: str = Field(max_length=200)  # nhập lại mật khẩu; phải trùng `password`
     name: str = ""
     org: str = ""  # chỉ cho maox_core: tên tổ chức (tenant)
 

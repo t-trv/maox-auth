@@ -12,7 +12,8 @@ export const signupSchema = z.object({
   name: z.string().trim(),
   org: z.string().trim().min(1, 'Nhập tên tổ chức'),
   password: z.string().min(PASSWORD_MIN, `Mật khẩu tối thiểu ${PASSWORD_MIN} ký tự`),
-})
+  password_confirm: z.string(),
+}).refine((v) => v.password === v.password_confirm, { path: ['password_confirm'], message: 'Mật khẩu nhập lại không khớp' })
 
 export const passwordSchema = z.object({
   old_password: z.string().min(1, 'Nhập mật khẩu hiện tại'),

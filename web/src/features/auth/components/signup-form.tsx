@@ -12,7 +12,7 @@ import { AuthShell } from './auth-shell'
 import { OtpStep } from './otp-step'
 
 export function SignupForm({ title }: { title: string }) {
-  const [v, setV] = useState({ email: '', name: '', org: '', password: '' })
+  const [v, setV] = useState({ email: '', name: '', org: '', password: '', password_confirm: '' })
   const [error, setError] = useState('')
   const [verifying, setVerifying] = useState('')
   const router = useRouter()
@@ -37,6 +37,7 @@ export function SignupForm({ title }: { title: string }) {
         <Field label="Họ tên"><Input value={v.name} onChange={set('name')} /></Field>
         <Field label="Tên tổ chức"><Input value={v.org} onChange={set('org')} required /></Field>
         <Field label={`Mật khẩu (≥ ${PASSWORD_MIN} ký tự)`}><Input type="password" minLength={PASSWORD_MIN} value={v.password} onChange={set('password')} autoComplete="new-password" required /></Field>
+        <Field label="Nhập lại mật khẩu"><Input type="password" minLength={PASSWORD_MIN} value={v.password_confirm} onChange={set('password_confirm')} autoComplete="new-password" required /></Field>
         <ErrorText error={error} />
         <Button type="submit" block disabled={isPending}>Đăng ký</Button>
         <Link href={LOGIN_PATH} className="auth-link">Đã có tài khoản? <b>Đăng nhập</b></Link>

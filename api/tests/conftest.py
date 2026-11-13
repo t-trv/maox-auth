@@ -50,7 +50,7 @@ def login(client, email, app_code="maox_core", password="password123"):
 
 def signup(client, app_code="maox_core", verify=True, **kw):
     email = kw.pop("email", f"{uniq()}@x.vn")
-    r = client.post("/api/v1/auth/signup", json={"app_code": app_code, "email": email, "password": "password123", **kw})
+    r = client.post("/api/v1/auth/signup", json={"app_code": app_code, "email": email, "password": "password123", "password_confirm": "password123", **kw})
     assert r.status_code == 201, r.text
     if verify:
         v = client.post("/api/v1/auth/verify-email", json={"app_code": app_code, "email": email, "code": last_code(email)})

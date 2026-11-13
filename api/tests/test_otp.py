@@ -80,3 +80,10 @@ def test_reset_with_wrong_code_or_unknown_email(client):
     # mã xác minh không dùng được để đặt lại mật khẩu
     email2, _ = signup(client, verify=False)
     assert post(client, "reset-password", email=email2, code=last_code(email2), new_password="matkhau-moi-1").status_code == 400
+
+
+def test_signup_rejects_mismatched_password_confirm(client):
+    base = {"app_code": "maox_core", "email": f"{uniq()}@x.vn", "password": "password123", "org": "Org"}
+    r = client.post("/api/v1/auth/signup", json={**base, "password_confirm": "password124"})
+    assert r.status_code == 400 and r.json()["detail"]["code"] == "PASSWORD_MISMATCH", r.text
+    assert client.post("/api/v1/auth/signup", json=base).status_code == 422  # thiếu trường nhập lại
