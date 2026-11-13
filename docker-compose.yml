@@ -1,8 +1,7 @@
 # Cấu hình dùng chung cho local và prod. Không publish cổng nào ra host.
 # Mọi giá trị đổi theo môi trường nằm trong MỘT file .env ở gốc repo (mẫu: .env.example), đọc ở đây rồi truyền vào container.
 # Chuẩn tên: POSTGRES_* (CSDL), API_* (api), WEB_* (web-core). Tên trong .env = tên container đọc.
-# Local: docker-compose.override.yml tự được nạp (mở cổng + docs), không cần .env (mặc định bên dưới chạy được).
-# Prod: đặt COMPOSE_FILE trong .env để nạp docker-compose.prod.yml thay cho override.
+# Chọn chế độ bằng COMPOSE_FILE trong .env: local = docker-compose.yml:docker-compose.local.yml (mở cổng), prod = docker-compose.yml:docker-compose.prod.yml.
 services:
   postgres:
     image: postgres:16-alpine

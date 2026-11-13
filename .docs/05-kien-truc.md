@@ -5,7 +5,7 @@ Cấu trúc code, quy ước, cách mở rộng và vận hành. Đọc để s�
 ## 1. Chạy
 
 ```bash
-docker compose up -d --build     # local: postgres 5436, api 8010, web-core 5180, docs 3030 (nhờ docker-compose.override.yml)
+docker compose up -d --build     # local: postgres 5436, api 8010, web-core 5180, docs 3030 (nhờ COMPOSE_FILE local trong .env)
 ```
 
 | Dịch vụ | Địa chỉ | Ghi chú |
@@ -198,7 +198,7 @@ Quy tắc: mọi thay đổi hành vi kèm test; test chạy trên Postgres th�
 | File | Dùng ở | Nội dung |
 |---|---|---|
 | `docker-compose.yml` | cả hai | postgres, api, web-core; **không publish cổng**; giá trị đổi theo môi trường đọc từ biến (có mặc định cho local) |
-| `docker-compose.override.yml` | local | tự được nạp: mở cổng 5436, 8010, 5180 và chạy `docs` 3030 |
+| `docker-compose.local.yml` | local | nạp qua `COMPOSE_FILE` trong `.env`: mở cổng 5436, 8010, 5180 và chạy `docs` 3030 |
 | `docker-compose.prod.yml` | prod | chỉ `web-core` vào mạng `proxy-network` của gateway nginx |
 
 Prod chỉ sửa **một file `.env`** (không commit, đã trong `.gitignore`): `cp .env.example .env` rồi đổi giá trị. Tối thiểu:
@@ -210,7 +210,7 @@ API_CORS_ORIGINS=https://auth.maox.io.vn
 WEB_COOKIE_SECURE=1
 ```
 
-Đặt `COMPOSE_FILE` thì file override local không được nạp. Local không cần `.env`.
+`.env` luôn cần `COMPOSE_FILE`: local = `docker-compose.yml:docker-compose.local.yml`, prod = `docker-compose.yml:docker-compose.prod.yml`.
 
 Triển khai: `git clone` → `cp .env.example .env` và sửa như trên → `docker compose up -d --build`. Cập nhật: `git pull && docker compose up -d --build`.
 

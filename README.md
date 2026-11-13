@@ -51,7 +51,7 @@ Cần Docker và Docker Compose. Không cần file `.env`.
 docker compose up -d --build
 ```
 
-`docker-compose.override.yml` tự được nạp và mở các cổng ra máy:
+`docker-compose.local.yml` (chọn bằng `COMPOSE_FILE=docker-compose.yml:docker-compose.local.yml` trong `.env`, mẫu `.env.example`) mở các cổng ra máy:
 
 | Dịch vụ | Địa chỉ |
 |---|---|
