@@ -11,7 +11,8 @@ Tài liệu này chỉ đặc tả Maox Auth. App khách mẫu `maox-demo` có t
 | Tài khoản, mật khẩu, phiên (JWT + refresh token) | Dữ liệu nghiệp vụ của ứng dụng khách |
 | Cây tài nguyên, loại tài nguyên | Giao diện của ứng dụng khách |
 | Quyền, vai trò, gán vai trò, chính sách | Gửi email, xác thực email, SSO bên thứ ba |
-| Kiểm quyền, liệt kê tài nguyên được phép | Webhook, thông báo |
+| Kiểm quyền, liệt kê tài nguyên được phép | Thông báo |
+| Sự kiện webhook cho app ([chi tiết](07-su-kien-webhook.md)) | |
 | Nhật ký thay đổi, API key, trang quản trị | |
 
 ## Thành phần

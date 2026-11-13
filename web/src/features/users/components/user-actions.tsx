@@ -3,14 +3,28 @@
 import { useState } from 'react'
 import { Drawer, Field, RowActions, Select } from '@/components/ui'
 import type { Role } from '@/features/rbac'
-import { usePatchUser, useSetUserRole } from '../hooks/use-users'
+import { useDeleteUser, usePatchUser, usePurgeUser, useRestoreUser, useSetUserRole } from '../hooks/use-users'
 import type { AppUser } from '../types'
+
+/** Hành động của người trong thùng rác: khôi phục hoặc xoá vĩnh viễn. */
+export function TrashRowActions({ code, user }: { code: string; user: AppUser }) {
+  const restore = useRestoreUser(code)
+  const purge = usePurgeUser(code)
+  const who = user.email ?? user.username ?? ''
+  return (
+    <RowActions title={who} actions={[
+      { label: 'Khôi phục', run: () => restore.mutateAsync(user.id) },
+      { label: 'Xoá vĩnh viễn', danger: true, confirm: `Xoá vĩnh viễn ${who}? Không thể khôi phục.`, run: () => purge.mutateAsync(user.id) },
+    ]} />
+  )
+}
 
 export function UserRowActions({ code, user, roles }: { code: string; user: AppUser; roles: Role[] }) {
   const [editing, setEditing] = useState(false)
   const [role, setRole] = useState(user.roles[0] ?? '')
   const patch = usePatchUser(code)
   const setUserRole = useSetUserRole(code)
+  const del = useDeleteUser(code)
   const who = user.email ?? user.username ?? ''
   const active = user.status === 'active'
   return (
@@ -19,6 +33,7 @@ export function UserRowActions({ code, user, roles }: { code: string; user: AppU
         { label: 'Đổi vai trò', run: () => setEditing(true) },
         { label: user.is_superuser ? 'Bỏ Super User' : 'Đặt làm Super User', run: () => patch.mutateAsync({ id: user.id, is_superuser: !user.is_superuser }) },
         { label: active ? 'Khoá' : 'Mở khoá', danger: active, confirm: active ? `Khoá tài khoản ${who}?` : undefined, run: () => patch.mutateAsync({ id: user.id, status: active ? 'locked' : 'active' }) },
+        { label: 'Xoá', danger: true, confirm: `Chuyển ${who} vào thùng rác? Người này sẽ bị đăng xuất và không đăng nhập được nữa; có thể khôi phục.`, run: () => del.mutateAsync(user.id) },
       ]} />
       {editing && (
         <Drawer title={`Vai trò của ${who}`} submitLabel="Lưu" onClose={() => setEditing(false)}

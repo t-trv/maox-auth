@@ -1835,6 +1835,8 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
+            /** Deleted At */
+            deleted_at?: string | null;
             /**
              * Roles
              * @default []

@@ -7,5 +7,8 @@ export const createAppSchema = z.object({
 
 export const apiKeySchema = z.object({ name: z.string().trim().min(1, 'Nhập tên key') })
 
+export const webhookSchema = z.object({ url: z.string().trim().regex(/^https?:\/\//, 'Địa chỉ phải bắt đầu bằng http:// hoặc https://') })
+
 export type CreateAppInput = z.infer<typeof createAppSchema>
 export type ApiKeyInput = z.infer<typeof apiKeySchema>
+export type WebhookInput = z.infer<typeof webhookSchema>

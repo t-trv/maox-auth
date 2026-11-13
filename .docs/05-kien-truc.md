@@ -31,6 +31,8 @@ Một file `.env` ở gốc repo (mẫu: `.env.example`) là nguồn duy nhất.
 | `API_DATABASE_URL` | `postgresql://maox:maox@localhost:5436/maox` | Chỉ đặt tay khi chạy api ngoài Docker |
 | `API_JWT_KEY_DIR` | `./.keys` (Docker: `/keys`, volume) | Thư mục khoá ký; `previous.pem` giữ thêm đúng 1 TTL sau khi xoay khoá |
 | `API_JWT_ISSUER` | `maox-auth` | Claim `iss` |
+| `API_TRASH_RETENTION_DAYS` | 30 | Số ngày xoá mềm trước khi xoá vĩnh viễn |
+| `API_WEBHOOK_MAX_DAYS` | 3 | Hạn thử lại webhook |
 | `API_JWT_TTL_MINUTES` | 60 | TTL access token tối đa |
 | `API_REFRESH_TTL_DAYS` / `API_REFRESH_MAX_DAYS` / `API_REFRESH_GRACE_SECONDS` | 30 / 90 / 30 | Hạn trượt, hạn tuyệt đối, ân hạn xoay |
 | `API_CORS_ORIGINS` | `http://localhost:5180` | Phân tách bằng dấu phẩy |

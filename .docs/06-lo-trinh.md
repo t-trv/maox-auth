@@ -36,7 +36,7 @@ Hiện trạng và việc chưa làm. Mỗi mục: ✅ có · 🟡 đã chốt h
 **Mời và tích hợp**
 - Gửi email mời kèm link nhận; thông báo cho người đã có tài khoản.
 - Lời mời hết hạn 14 ngày chỉ được lọc theo hạn, chưa có job dọn.
-- Webhook báo backend khách khi tài nguyên đổi / bị xoá.
+- Webhook: thêm sự kiện `role.assigned|revoked`. Xem [Sự kiện và webhook](07-su-kien-webhook.md).
 - Ghi nhật ký cả các lần kiểm quyền bị từ chối (nhiều dữ liệu)? Chính sách giữ nhật ký bao lâu?
 - Lịch sử manifest đã nộp.
 - Thông tin kết nối để copy ở tab Tích hợp (địa chỉ API, JWKS).

@@ -4,9 +4,9 @@ import { useState } from 'react'
 import { Avatar, DetailDrawer, Empty, List, ListRow, Pill, queryGate } from '@/components/ui'
 import { useRoles, type Role } from '@/features/rbac'
 import { formatDateTime } from '@/lib'
-import { useAppUsers } from '../hooks/use-users'
+import { useAppUsers, useTrashUsers } from '../hooks/use-users'
 import type { AppUser } from '../types'
-import { UserRowActions } from './user-actions'
+import { TrashRowActions, UserRowActions } from './user-actions'
 
 /** Một người dùng: bấm dòng để xem đầy đủ thông tin; hành động phụ ở nút ⋮. */
 function UserRow({ code, user, roleNames, roles }: { code: string; user: AppUser; roleNames: string; roles: Role[] }) {
@@ -33,7 +33,35 @@ function UserRow({ code, user, roleNames, roles }: { code: string; user: AppUser
   )
 }
 
+function TrashList({ code }: { code: string }) {
+  const trash = useTrashUsers(code)
+  const wait = queryGate(trash)
+  if (wait || !trash.data) return wait
+  if (trash.data.length === 0) return <Empty>Thùng rác trống.</Empty>
+  return (
+    <List>
+      {trash.data.map((u) => {
+        const who = u.email ?? u.username ?? ''
+        return <ListRow key={u.id} leading={<Avatar name={who} />} title={who} sub={`Đã xoá ${u.deleted_at ? formatDateTime(u.deleted_at) : ''}`} actions={<TrashRowActions code={code} user={u} />} />
+      })}
+    </List>
+  )
+}
+
 export function UsersTab({ code }: { code: string }) {
+  const [trash, setTrash] = useState(false)
+  return (
+    <>
+      <div className="chips" role="tablist">
+        <button type="button" role="tab" aria-selected={!trash} className={`chip ${!trash ? 'active' : ''}`} onClick={() => setTrash(false)}>Đang dùng</button>
+        <button type="button" role="tab" aria-selected={trash} className={`chip ${trash ? 'active' : ''}`} onClick={() => setTrash(true)}>Thùng rác</button>
+      </div>
+      {trash ? <TrashList code={code} /> : <ActiveList code={code} />}
+    </>
+  )
+}
+
+function ActiveList({ code }: { code: string }) {
   const users = useAppUsers(code)
   const roles = useRoles(code)
   const wait = queryGate(users, roles)

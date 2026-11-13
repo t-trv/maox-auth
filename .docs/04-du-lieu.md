@@ -34,11 +34,12 @@ Mọi bảng của một app mang `app_id` và `ON DELETE CASCADE` từ `apps`. 
 | | `policies` | `effect`, `role_id`/`user_id` (tối đa một), `entity_id`, `permissions text[]`, `condition jsonb`, `enabled` |
 | Mời | `invitations` | `(entity, lower(email))` duy nhất; `role_id`; `expires_at` (14 ngày); xoá khi được nhận |
 | Mã OTP email | `email_otps` | `user_id` (cascade), `purpose` `verify`\|`reset`, `code_hash` (bcrypt, không lưu mã gốc), `attempts` (số lần nhập sai), `expires_at`, `used_at` (đã dùng hoặc đã bị mã mới thay); chỉ mục `(user_id, purpose, created_at DESC)`. Bản ghi cũ chưa được dọn tự động |
+| Sự kiện | `app_events`, `webhook_deliveries`, `user_tombstones` | `app_events`: `seq` (id công khai `evt_` + 12 chữ số), `type`, `object_id`, `actor`, `data`. `webhook_deliveries`: trạng thái gửi và lần thử lại. `user_tombstones`: chỉ `user_id`, `purged_at` (để trả 410). `apps.webhook_url|webhook_secret|webhook_events`; `users.deleted_at` + `status = deleted` (xoá mềm). Chi tiết: [Sự kiện và webhook](07-su-kien-webhook.md) |
 | Nhật ký | `audit_logs` | `bigserial`; `actor_user_id`, `action`, `object_type`, `object_id`, `before`, `after`; chỉ mục `(app_id, id DESC)` |
 
 `source` ở `resource_types`, `permissions`, `roles`: `builtin` \| `manifest` \| `custom` (mặc định `custom`), xem [Mô hình](01-mo-hinh.md#nguồn-gốc-source).
 
-Hành động ghi trong `audit_logs`: `app.create`, `api_key.create|revoke`, `resource_type.create|delete`, `permission.create|delete`, `role.create|delete|permissions`, `policy.create|delete`, `user.update|role|delete`, `entity.create|update|delete`, `member.add|role|remove`, `manifest.apply`.
+Hành động ghi trong `audit_logs`: `app.create`, `api_key.create|revoke`, `resource_type.create|delete`, `permission.create|delete`, `role.create|delete|permissions`, `policy.create|delete`, `user.update|role|delete|restore|purge`, `entity.create|update|delete`, `member.add|role|remove`, `manifest.apply`.
 
 ## 3. Hàm SQL
 

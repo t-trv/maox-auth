@@ -36,7 +36,7 @@ def login(db: Connection, body: LoginIn) -> dict:
     u = db.execute(
         f"""SELECT u.id, u.app_id, u.email, u.username, u.status, u.must_change_password, u.email_unverified, a.status AS app_status, a.access_ttl_minutes
             FROM users u JOIN apps a ON a.id = u.app_id
-            WHERE a.code = %s AND a.deleted_at IS NULL
+            WHERE a.code = %s AND a.deleted_at IS NULL AND u.status <> 'deleted'
               AND {"lower(u.email)" if "@" in ident else "u.username"} = %s
               AND u.password_hash = crypt(%s, u.password_hash)""", (body.app_code, ident, body.password)).fetchone()
     if not u:  # lỗi chung: không lộ tài khoản có tồn tại hay không

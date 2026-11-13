@@ -4,7 +4,7 @@ from psycopg import Connection
 from psycopg.types.json import Jsonb
 
 from ...core.exceptions import Invalid, NotFound
-from ..events.service import audit
+from ..events.service import actor_service, actor_user, audit, emit
 from ..rbac.service import find_type
 
 ENTITY_SQL = """
@@ -56,7 +56,11 @@ def create_entity(db: Connection, app_id, actor, type_code: str, name: str, pare
     return get_entity(db, app_id, e["id"])
 
 
-def update_entity(db: Connection, app_id, actor, entity_id, name: str | None, attrs: dict | None, source="user") -> dict:
+def _who(actor, via: dict | None) -> dict:
+    return via or (actor_user(actor) if actor else actor_service(None))
+
+
+def update_entity(db: Connection, app_id, actor, entity_id, name: str | None, attrs: dict | None, source="user", via: dict | None = None) -> dict:
     e = get_entity(db, app_id, entity_id)
     if name is not None:
         db.execute("UPDATE entities SET name = %s WHERE id = %s", (name.strip(), entity_id))
@@ -66,10 +70,16 @@ def update_entity(db: Connection, app_id, actor, entity_id, name: str | None, at
         db.execute("UPDATE entities SET attrs = %s WHERE id = %s", (Jsonb(_clean(schema, attrs)), entity_id))
     changes = {k: v for k, v in (("name", name), ("attrs", attrs)) if v is not None}
     audit(db, app_id, actor, "entity.update", "entity", entity_id, before={"name": e["name"]}, after={**changes, "source": source})
+    if name is not None and name.strip() != e["name"]:
+        emit(db, app_id, "entity.renamed", _who(actor, via), entity_id, {"entity_id": str(entity_id), "name": name.strip()})
     return get_entity(db, app_id, entity_id)
 
 
-def delete_entity(db: Connection, app_id, actor, entity_id, source="user") -> None:
+def delete_entity(db: Connection, app_id, actor, entity_id, source="user", via: dict | None = None) -> None:
     e = get_entity(db, app_id, entity_id)
+    children = [str(r["id"]) for r in db.execute(
+        """WITH RECURSIVE sub AS (SELECT id FROM entities WHERE parent_id = %s
+                                  UNION ALL SELECT c.id FROM entities c JOIN sub ON c.parent_id = sub.id) SELECT id FROM sub""", (entity_id,)).fetchall()]
     db.execute("DELETE FROM entities WHERE id = %s", (entity_id,))
+    emit(db, app_id, "entity.deleted", _who(actor, via), entity_id, {"entity_id": str(entity_id), "type": e["type"], "child_ids": children})
     audit(db, app_id, actor, "entity.delete", "entity", None, before={"id": str(entity_id), "name": e["name"], "source": source})

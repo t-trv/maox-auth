@@ -21,6 +21,10 @@ class Settings:
     otp_max_attempts = int(os.getenv("API_OTP_MAX_ATTEMPTS", "5"))
     otp_resend_seconds = int(os.getenv("API_OTP_RESEND_SECONDS", "60"))
     otp_max_per_hour = int(os.getenv("API_OTP_MAX_PER_HOUR", "5"))
+    # Thùng rác: xoá mềm quá số ngày này thì xoá vĩnh viễn
+    trash_retention_days = int(os.getenv("API_TRASH_RETENTION_DAYS", "30"))
+    # Webhook: quá số ngày này (kể từ lúc phát sự kiện) mà app vẫn không nhận thì bỏ
+    webhook_max_days = int(os.getenv("API_WEBHOOK_MAX_DAYS", "3"))
     policy_tz = os.getenv("API_POLICY_TZ", "Asia/Ho_Chi_Minh")
 
 

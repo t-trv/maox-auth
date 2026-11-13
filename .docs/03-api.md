@@ -111,9 +111,11 @@ Cho tài khoản nội bộ không email (đăng nhập bằng `username`).
 | Phương thức | Đường dẫn | Mô tả |
 |---|---|---|
 | `POST` | `/service/users` | `{email? \| username?, password≥8, name?, must_change_password?}` (cần ít nhất email hoặc username; trùng → 409 `EMAIL_TAKEN`/`USERNAME_TAKEN`) |
-| `GET` | `/service/users/{id}` | Xem |
+| `GET` | `/service/users/{id}` | Xem. Người đã xoá mềm vẫn trả 200 với `status: "deleted"` và `deleted_at` (không phải 404), để app biết tài khoản đã bị xoá |
 | `PATCH` | `/service/users/{id}` | `name`, `status` (`active`\|`locked`), `is_superuser`, `password` (đặt lại), `must_change_password`. Khoá hoặc đặt lại mật khẩu đăng xuất mọi phiên |
-| `DELETE` | `/service/users/{id}` | Xoá |
+| `GET` | `/service/events` | Luồng sự kiện của app (`after`, `limit`, `type`), xem [Sự kiện và webhook](07-su-kien-webhook.md) |
+| `GET` `PUT` `DELETE` | `/service/webhook` | Đăng ký địa chỉ nhận sự kiện (`{url, events?}`); `POST /service/webhook/secret` đổi secret |
+| `DELETE` | `/service/users/{id}` | Xoá mềm (vào thùng rác): ẩn, không đăng nhập được, đăng xuất mọi phiên, giữ vai trò để khôi phục |
 
 ## 5. Manifest
 
@@ -161,7 +163,7 @@ Dùng bởi Web Core, JWT tài khoản Core. Đọc cần `app:view`, ghi cần 
 |---|---|
 | App | `GET /apps` · `POST /apps` `{code, name, description?, tenant_id?}` · `GET\|PATCH\|DELETE /apps/{code}` (`PATCH`: `name`, `description`, `status`, `access_ttl_minutes`) |
 | API key | `GET /apps/{code}/keys` · `POST …/keys` `{name}` (trả `key` đầy đủ một lần) · `DELETE …/keys/{key_id}` |
-| Người dùng | `GET /apps/{code}/users` · `PATCH …/users/{id}` `{status?, is_superuser?}` · `PUT …/users/{id}/role` `{role_code\|null}` |
+| Người dùng | `GET /apps/{code}/users` · `PATCH …/users/{id}` `{status?, is_superuser?}` · `PUT …/users/{id}/role` `{role_code\|null}` · `GET …/users?trash=true` (thùng rác) · `DELETE …/users/{id}` (xoá mềm) · `POST …/users/{id}/restore` · `DELETE …/users/{id}/purge` (xoá vĩnh viễn, chỉ khi đang ở thùng rác) |
 | Loại | `GET\|POST /apps/{code}/types` · `PATCH\|DELETE …/types/{type_code}` (`PATCH`: `name`, `description`, `allowed_parent_types`, `attr_schema`, `archived`) |
 | Quyền | `GET\|POST …/permissions` `{type_code, action, name, description?}` · `DELETE …/permissions/{code}` |
 | Vai trò | `GET\|POST …/roles` `{code, name, description?, permissions?}` · `PUT …/roles/{code}/permissions` `{permissions}` · `DELETE …/roles/{code}` |
@@ -197,8 +199,9 @@ Quy tắc theo nguồn: chỉ mục `custom` xoá được (409 `*_MANAGED` nế
 | 400 | `PASSWORD_WRONG`, `NO_TENANT`, `OTP_INVALID` |
 | 401 | `TOKEN_MISSING`, `TOKEN_INVALID`, `SESSION_ENDED`, `LOGIN_FAILED`, `API_KEY_MISSING`, `API_KEY_INVALID` |
 | 403 | `FORBIDDEN`, `ROLE_ESCALATION`, `CORE_ONLY`, `APP_PAUSED`, `ACCOUNT_LOCKED`, `EMAIL_NOT_VERIFIED` |
+| 410 | `USER_PURGED` |
 | 404 | `NOT_FOUND`, `APP_NOT_FOUND`, `ENTITY_NOT_FOUND`, `USER_NOT_FOUND`, `MEMBER_NOT_FOUND`, `POLICY_NOT_FOUND`, `API_KEY_NOT_FOUND` |
-| 409 | `APP_CODE_TAKEN`, `EMAIL_TAKEN`, `USERNAME_TAKEN`, `TYPE_EXISTS`, `TYPE_IN_USE`, `TYPE_MANAGED`, `ROLE_EXISTS`, `ROLE_MANAGED`, `ROLE_ADMIN_FIXED`, `PERMISSION_EXISTS` |
+| 409 | `APP_CODE_TAKEN`, `EMAIL_TAKEN`, `USERNAME_TAKEN`, `TYPE_EXISTS`, `TYPE_IN_USE`, `TYPE_MANAGED`, `ROLE_EXISTS`, `ROLE_MANAGED`, `ROLE_ADMIN_FIXED`, `PERMISSION_EXISTS`, `USER_DELETED`, `USER_NOT_DELETED` |
 | 422 | `VALIDATION_ERROR`, `TYPE_UNKNOWN`, `TYPE_ARCHIVED`, `PARENT_UNKNOWN`, `PARENT_REQUIRED`, `PARENT_NOT_ALLOWED`, `ROLE_UNKNOWN`, `PERMISSION_UNKNOWN`, `POLICY_SUBJECT`, `POLICY_TARGET`, `MANIFEST_PARENT_UNKNOWN`, `MANIFEST_PERMISSION_UNKNOWN` |
 
 Thêm mã mới: khai báo ở service bằng `Conflict("MÃ", "…")` v.v. (xem [Kiến trúc](05-kien-truc.md)) và bổ sung bảng này.

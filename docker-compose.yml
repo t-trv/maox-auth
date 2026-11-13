@@ -35,6 +35,8 @@ services:
       API_RESEND_API_KEY: ${API_RESEND_API_KEY:-}
       API_MAIL_FROM: ${API_MAIL_FROM:-}
       API_OTP_TTL_MINUTES: ${API_OTP_TTL_MINUTES:-10}
+      API_TRASH_RETENTION_DAYS: ${API_TRASH_RETENTION_DAYS:-30}
+      API_WEBHOOK_MAX_DAYS: ${API_WEBHOOK_MAX_DAYS:-3}
     volumes:
       - keys:/keys
     # maox-internal: mạng nội bộ cho các dịch vụ cùng máy gọi API (không publish ra host)

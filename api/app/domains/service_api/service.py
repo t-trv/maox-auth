@@ -59,9 +59,9 @@ def create_entity(db: Connection, app_id, body: ServiceEntityIn) -> dict:
     return entities.create_entity(db, app_id, None, body.type, body.name, body.parent_id, body.attrs, body.owner_user_id, "service")
 
 
-def update_entity(db: Connection, app_id, entity_id: UUID, body: EntityPatch) -> dict:
-    return entities.update_entity(db, app_id, None, entity_id, body.name, body.attrs, "service")
+def update_entity(db: Connection, app_id, entity_id: UUID, body: EntityPatch, via: dict | None = None) -> dict:
+    return entities.update_entity(db, app_id, None, entity_id, body.name, body.attrs, "service", via)
 
 
-def delete_entity(db: Connection, app_id, entity_id: UUID) -> None:
-    entities.delete_entity(db, app_id, None, entity_id, "service")
+def delete_entity(db: Connection, app_id, entity_id: UUID, via: dict | None = None) -> None:
+    entities.delete_entity(db, app_id, None, entity_id, "service", via)

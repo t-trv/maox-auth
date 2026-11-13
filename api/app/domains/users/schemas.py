@@ -49,4 +49,5 @@ class UserOut(Out):
     must_change_password: bool
     last_login_at: datetime | None = None
     created_at: datetime
+    deleted_at: datetime | None = None  # có giá trị = đã xoá mềm (status = 'deleted')
     roles: list[str] = []  # vai trò toàn ứng dụng (chỉ có ở danh sách của trang quản trị)

@@ -1,5 +1,6 @@
 """Maox Auth API. Tài liệu: ../.docs/"""
 
+import asyncio
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -20,6 +21,8 @@ from .domains.my import router as my
 from .domains.rbac import router as rbac
 from .domains.service_api import router as service_api
 from .domains.users import router as users
+from .domains.webhooks import router as webhooks
+from .domains.webhooks import worker
 
 
 @asynccontextmanager
@@ -29,7 +32,9 @@ async def lifespan(_: FastAPI):
     keys.ensure_key()
     with job_session() as c:
         ensure_core(c)
+    task = asyncio.create_task(worker.run())
     yield
+    task.cancel()
     pool.close()
 
 
@@ -37,7 +42,7 @@ app = FastAPI(title="Maox Auth API", version="0.1.0", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_credentials=True,
                    allow_methods=["*"], allow_headers=["*"])
 exceptions.install(app)
-for r in (auth, apps, users, rbac, entities, events, manifest, service_api, my):
+for r in (auth, apps, users, webhooks, rbac, entities, events, manifest, service_api, my):
     app.include_router(r.router)
 
 
