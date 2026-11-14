@@ -61,7 +61,7 @@ Mã quyền: `<loại>:<hành động>`, ví dụ `space:view`. Mỗi app tạo 
 
 1. Web Core: tạo app → lấy `app code`; có backend thì tạo API key (hiện **một lần**).
 2. Backend đặt `MAOX_URL`, `MAOX_APP_CODE`, `MAOX_API_KEY`; khi khởi động `PUT /service/manifest`.
-3. Người dùng đăng ký/đăng nhập thẳng Core: `POST /auth/signup` → `POST /auth/verify-email {app_code, email, code}` (mã 6 số gửi qua email) → `POST /auth/login {app_code, login, password}`. Quên mật khẩu: `/auth/forgot-password`, `/auth/reset-password`. Chưa xác minh thì login trả 403 `EMAIL_NOT_VERIFIED`. App khách không tự gửi mail/OTP.
+3. Người dùng đăng ký/đăng nhập thẳng Core: `POST /auth/signup {app_code, email, name, password, password_confirm}` (họ và tên bắt buộc) → `POST /auth/verify-email {app_code, email, code}` (mã 6 số gửi qua email) → `POST /auth/login {app_code, login, password}`. Quên mật khẩu: `/auth/forgot-password`, `/auth/reset-password`. Chưa xác minh thì login trả 403 `EMAIL_NOT_VERIFIED`. App khách không tự gửi mail/OTP và không cần thu thập họ tên riêng: Core đã cấp `user id`, `email`, họ và tên.
 4. Mỗi request: verify JWT bằng JWKS (cache theo `kid`), kiểm `exp` và `app == MAOX_APP_CODE`.
 5. Cần quyền: `/service/check` hoặc `/service/check/batch`; danh sách: `/service/accessible` hay `/service/entities/visible`; thao tác nhạy cảm: thêm `/service/sessions/check`.
 
@@ -76,7 +76,7 @@ App chỉ có trình duyệt, không backend: dùng `/my/*`, không cần API ke
 | Tài nguyên user xem được | `POST /service/entities/visible {user_id}` |
 | Tạo tài nguyên | `POST /service/entities {type, name, parent_id?, owner_user_id?}` |
 | Thêm thành viên | `POST /service/entities/{id}/members {email, role_code, by_user_id?}` |
-| Tạo tài khoản nội bộ | `POST /service/users {username\|email, password}` |
+| Tạo tài khoản | `POST /service/users {email, name, password}` |
 
 Tạo tài nguyên có dữ liệu nghiệp vụ: (1) tạo entity lấy `entity_id` → (2) ghi dòng nghiệp vụ kèm `entity_id` → (3) lỗi ở bước 2 thì xoá entity.
 

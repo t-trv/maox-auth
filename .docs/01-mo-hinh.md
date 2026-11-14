@@ -22,7 +22,7 @@ Trang đặc tả khái niệm và thuật toán kiểm quyền. Bảng và cộ
 | **Vai trò** | Tập quyền | `code`, `description` |
 | **Gán vai trò** | `(người dùng, vai trò, nút)` | `entity_id` NULL = toàn app; `expires_at` tuỳ chọn |
 | **Chính sách** | Điều kiện thu hẹp quyền | `effect`, `condition`, đối tượng áp |
-| **Người dùng** | Tài khoản trong một app | `email` hoặc `username`, `status`, `is_superuser` |
+| **Người dùng** | Tài khoản trong một app | `email`, `name` (họ và tên), `status`, `is_superuser` |
 
 ### Nguồn gốc (`source`)
 

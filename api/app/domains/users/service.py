@@ -15,7 +15,7 @@ def _who(actor, via: dict | None) -> dict:
     """Người gây sự kiện: `via` do nơi gọi chỉ định (service có key), mặc định theo actor (tài khoản Core hoặc service ẩn danh)."""
     return via or (actor_user(actor) if actor else actor_service(None))
 
-COLS = "id, email, username, name, status, is_superuser, must_change_password, last_login_at, created_at, deleted_at"
+COLS = "id, email, name, status, is_superuser, must_change_password, last_login_at, created_at, deleted_at"
 
 
 def list_users(db: Connection, app_id, trash: bool = False) -> list[dict]:
@@ -47,15 +47,13 @@ def get_user(db: Connection, app_id, user_id: UUID) -> dict:
     return u
 
 
-def create_user(db: Connection, app_id, *, email: str | None, username: str | None, name: str, password: str,
+def create_user(db: Connection, app_id, *, email: str, name: str, password: str,
                 must_change_password: bool = False) -> dict:
-    if email and db.execute("SELECT 1 FROM users WHERE app_id = %s AND lower(email) = lower(%s)", (app_id, email)).fetchone():
+    if db.execute("SELECT 1 FROM users WHERE app_id = %s AND lower(email) = lower(%s)", (app_id, email)).fetchone():
         raise Conflict("EMAIL_TAKEN", "Email đã được đăng ký trong ứng dụng này (có thể nằm trong thùng rác)")
-    if username and db.execute("SELECT 1 FROM users WHERE app_id = %s AND username = %s", (app_id, username)).fetchone():
-        raise Conflict("USERNAME_TAKEN", "Tên đăng nhập đã tồn tại")
-    return db.execute(f"""INSERT INTO users (app_id, email, username, name, password_hash, must_change_password)
-                          VALUES (%s, %s, %s, %s, crypt(%s, gen_salt('bf')), %s) RETURNING {COLS}""",
-                      (app_id, email, username, name, password, must_change_password)).fetchone()
+    return db.execute(f"""INSERT INTO users (app_id, email, name, password_hash, must_change_password)
+                          VALUES (%s, %s, %s, crypt(%s, gen_salt('bf')), %s) RETURNING {COLS}""",
+                      (app_id, email, name, password, must_change_password)).fetchone()
 
 
 def update_user(db: Connection, actor, app_id, user_id: UUID, ch: dict, via: dict | None = None) -> dict:
@@ -72,6 +70,8 @@ def update_user(db: Connection, actor, app_id, user_id: UUID, ch: dict, via: dic
     audit(db, app_id, actor, "user.update", "user", user_id, after={**ch, **({"password": "reset"} if password else {})})
     if ch.get("status") and ch["status"] != before["status"]:
         emit(db, app_id, "user.locked" if ch["status"] == "locked" else "user.unlocked", _who(actor, via), user_id, {"user_id": str(user_id)})
+    if ch.get("name") and ch["name"] != before["name"]:
+        emit(db, app_id, "user.renamed", _who(actor, via), user_id, {"user_id": str(user_id), "name": ch["name"]})
     return get_user(db, app_id, user_id)
 
 
@@ -82,7 +82,7 @@ def delete_user(db: Connection, actor, app_id, user_id: UUID, via: dict | None =
         return
     row = db.execute("UPDATE users SET status = 'deleted', deleted_at = now() WHERE id = %s RETURNING deleted_at", (user_id,)).fetchone()
     db.execute("UPDATE user_sessions SET revoked_at = now() WHERE user_id = %s AND revoked_at IS NULL", (user_id,))
-    audit(db, app_id, actor, "user.delete", "user", user_id, before={"email": u["email"], "username": u["username"], "status": u["status"]})
+    audit(db, app_id, actor, "user.delete", "user", user_id, before={"email": u["email"], "status": u["status"]})
     emit(db, app_id, "user.deleted", _who(actor, via), user_id,
          {"user_id": str(user_id), "deleted_at": row["deleted_at"].isoformat(),
           "purge_at": (row["deleted_at"] + timedelta(days=settings.trash_retention_days)).isoformat()})
@@ -105,7 +105,7 @@ def purge_user(db: Connection, actor, app_id, user_id: UUID, via: dict | None = 
         raise Conflict("USER_NOT_DELETED", "Chỉ xoá vĩnh viễn được tài khoản trong thùng rác")
     db.execute("DELETE FROM users WHERE id = %s", (user_id,))
     row = db.execute("INSERT INTO user_tombstones (user_id, app_id) VALUES (%s, %s) RETURNING purged_at", (user_id, app_id)).fetchone()
-    audit(db, app_id, actor, "user.purge", "user", None, before={"id": str(user_id), "email": u["email"], "username": u["username"]})
+    audit(db, app_id, actor, "user.purge", "user", None, before={"id": str(user_id), "email": u["email"]})
     emit(db, app_id, "user.purged", _who(actor, via), user_id, {"user_id": str(user_id), "purged_at": row["purged_at"].isoformat()})
 
 

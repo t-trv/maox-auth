@@ -18,14 +18,14 @@ def signup(db: Connection, body: SignupIn) -> tuple[dict, str | None]:
         raise NotFound("APP_NOT_FOUND", f"Không tìm thấy ứng dụng '{body.app_code}'")
     if a["status"] != "active":
         raise Forbidden("APP_PAUSED", "Ứng dụng đang tạm dừng")
-    u = users.create_user(db, a["id"], email=body.email, username=None, name=body.name, password=body.password)
+    u = users.create_user(db, a["id"], email=body.email, name=body.name.strip(), password=body.password)
     db.execute("UPDATE users SET email_unverified = true WHERE id = %s", (u["id"],))
     tenant_id = None
     if body.app_code == settings.core_app_code:  # đăng ký Core = tạo tenant + tenant_owner
         tenant_id = db.execute(
             """INSERT INTO entities (app_id, type_id, name, owner_user_id)
                SELECT %s, id, %s, %s FROM resource_types WHERE app_id = %s AND code = 'tenant' RETURNING id""",
-            (a["id"], body.org or body.name or body.email, u["id"], a["id"])).fetchone()["id"]
+            (a["id"], body.org or body.name, u["id"], a["id"])).fetchone()["id"]
         db.execute("""INSERT INTO role_assignments (app_id, user_id, role_id, entity_id)
                       SELECT %s, %s, id, %s FROM roles WHERE app_id = %s AND code = 'tenant_owner'""",
                    (a["id"], u["id"], tenant_id, a["id"]))
@@ -36,10 +36,10 @@ def signup(db: Connection, body: SignupIn) -> tuple[dict, str | None]:
 def login(db: Connection, body: LoginIn) -> dict:
     ident = body.login.strip().lower()
     u = db.execute(
-        f"""SELECT u.id, u.app_id, u.email, u.username, u.status, u.must_change_password, u.email_unverified, a.status AS app_status, a.access_ttl_minutes
+        """SELECT u.id, u.app_id, u.email, u.status, u.must_change_password, u.email_unverified, a.status AS app_status, a.access_ttl_minutes
             FROM users u JOIN apps a ON a.id = u.app_id
             WHERE a.code = %s AND a.deleted_at IS NULL AND u.status <> 'deleted'
-              AND {"lower(u.email)" if "@" in ident else "u.username"} = %s
+              AND lower(u.email) = %s
               AND u.password_hash = crypt(%s, u.password_hash)""", (body.app_code, ident, body.password)).fetchone()
     if not u:  # lỗi chung: không lộ tài khoản có tồn tại hay không
         raise Unauthorized("LOGIN_FAILED", "Sai mã ứng dụng, tài khoản hoặc mật khẩu")
@@ -66,7 +66,7 @@ def refresh(db: Connection, rt: str):
 
 def get_me(db: Connection, user_id) -> dict:
     u = db.execute(
-        """SELECT u.id, u.email, u.username, u.name, u.status, u.must_change_password, u.created_at, a.code AS app_code
+        """SELECT u.id, u.email, u.name, u.status, u.must_change_password, u.created_at, a.code AS app_code
            FROM users u JOIN apps a ON a.id = u.app_id WHERE u.id = %s""", (user_id,)).fetchone()
     if u["app_code"] == settings.core_app_code:
         u["tenants"] = db.execute(

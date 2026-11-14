@@ -10,9 +10,9 @@ import type { AppUser } from '../types'
 export function TrashRowActions({ code, user }: { code: string; user: AppUser }) {
   const restore = useRestoreUser(code)
   const purge = usePurgeUser(code)
-  const who = user.email ?? user.username ?? ''
+  const who = `${user.name} (${user.email})`
   return (
-    <RowActions title={who} actions={[
+    <RowActions title={user.name} actions={[
       { label: 'Khôi phục', run: () => restore.mutateAsync(user.id) },
       { label: 'Xoá vĩnh viễn', danger: true, confirm: `Xoá vĩnh viễn ${who}? Không thể khôi phục.`, run: () => purge.mutateAsync(user.id) },
     ]} />
@@ -25,7 +25,7 @@ export function UserRowActions({ code, user, roles }: { code: string; user: AppU
   const patch = usePatchUser(code)
   const setUserRole = useSetUserRole(code)
   const del = useDeleteUser(code)
-  const who = user.email ?? user.username ?? ''
+  const who = user.name
   const active = user.status === 'active'
   return (
     <>

@@ -29,11 +29,11 @@ def _derive(old: str, salt: str) -> str:
 
 
 def token_pair(u: dict, app_code: str, sid: str, refresh: str, must_change: bool = False) -> dict:
-    """Access token (ký RS256) + refresh token, đúng dạng TokenOut. `u` cần: id, email, username, access_ttl_minutes."""
+    """Access token (ký RS256) + refresh token, đúng dạng TokenOut. `u` cần: id, email, access_ttl_minutes."""
     ttl = access_ttl(u["access_ttl_minutes"])
     now = datetime.now(timezone.utc)
     payload = {"iss": settings.jwt_issuer, "aud": app_code, "sub": str(u["id"]), "app": app_code, "sid": sid,
-               "iat": now, "exp": now + timedelta(minutes=ttl), **{k: u[k] for k in ("email", "username") if u.get(k)}}
+               "iat": now, "exp": now + timedelta(minutes=ttl), "email": u["email"]}
     return {"access_token": keys.sign(payload), "expires_in": ttl * 60, "refresh_token": refresh, "must_change_password": must_change}
 
 
@@ -57,7 +57,7 @@ def rotate(db: Connection, rt: str) -> tuple[dict | None, str | None, AppError |
         """SELECT s.id, s.user_id, s.token_hash, s.rotation_salt,
                   s.rotated_at > now() - make_interval(secs => %s) AS in_grace,
                   s.revoked_at IS NULL AND s.expires_at > now() AND s.absolute_expires_at > now() AS alive,
-                  u.app_id, u.email, u.username, u.status, a.code AS app_code, a.status AS app_status, a.access_ttl_minutes
+                  u.app_id, u.email, u.status, a.code AS app_code, a.status AS app_status, a.access_ttl_minutes
            FROM user_sessions s JOIN users u ON u.id = s.user_id JOIN apps a ON a.id = u.app_id
            WHERE s.token_hash = %s OR s.prev_token_hash = %s FOR UPDATE OF s""",
         (settings.refresh_grace_seconds, h, h)).fetchone()

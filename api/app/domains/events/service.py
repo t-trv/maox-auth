@@ -13,13 +13,13 @@ def audit(db: Connection, app_id, actor, action: str, obj_type: str, obj_id=None
 
 def list_audit(db: Connection, app_id, limit: int) -> list[dict]:
     return db.execute("""SELECT l.id, l.action, l.object_type, l.object_id, l.before, l.after, l.created_at,
-                                coalesce(u.email, u.username) AS actor
+                                u.email AS actor
                          FROM audit_logs l LEFT JOIN users u ON u.id = l.actor_user_id
                          WHERE l.app_id = %s ORDER BY l.id DESC LIMIT %s""", (app_id, min(limit, 500))).fetchall()
 
 
 # --- sự kiện gửi cho app dịch vụ (webhook) ------------------------------------------------------
-EVENT_TYPES = ("user.deleted", "user.restored", "user.purged", "user.locked", "user.unlocked", "entity.deleted", "entity.renamed")
+EVENT_TYPES = ("user.deleted", "user.restored", "user.purged", "user.locked", "user.unlocked", "user.renamed", "entity.deleted", "entity.renamed")
 
 
 def actor_user(user_id) -> dict:

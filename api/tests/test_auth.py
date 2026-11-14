@@ -13,7 +13,7 @@ def test_signup_login_me(client):
 
 def test_duplicate_email_and_wrong_password(client):
     email, _ = signup(client)
-    assert client.post("/api/v1/auth/signup", json={"email": email, "password": "password123"}).status_code == 409
+    assert client.post("/api/v1/auth/signup", json={"email": email, "name": "A", "password": "password123", "password_confirm": "password123"}).status_code == 409
     r = client.post("/api/v1/auth/login", json={"login": email, "password": "sai-mat-khau"})
     assert r.status_code == 401
 

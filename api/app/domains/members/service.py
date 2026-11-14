@@ -28,7 +28,7 @@ def _guard(db: Connection, app_id, by_user_id, entity_id: UUID, role_id) -> None
 def list_members(db: Connection, app_id, entity_id: UUID) -> list[dict]:
     get_entity(db, app_id, entity_id)
     return db.execute(
-        """SELECT ra.id, 'member' AS kind, coalesce(u.email, u.username) AS who, r.code AS role_code, ra.expires_at
+        """SELECT ra.id, 'member' AS kind, u.email AS who, r.code AS role_code, ra.expires_at
            FROM role_assignments ra JOIN users u ON u.id = ra.user_id JOIN roles r ON r.id = ra.role_id
            WHERE ra.app_id = %(a)s AND ra.entity_id = %(e)s
            UNION ALL

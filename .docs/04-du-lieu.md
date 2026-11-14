@@ -22,7 +22,7 @@ Mọi bảng của một app mang `app_id` và `ON DELETE CASCADE` từ `apps`. 
 | Nhóm | Bảng | Vai trò và ràng buộc chính |
 |---|---|---|
 | Ứng dụng | `apps` | `code` duy nhất `^[a-z][a-z0-9_]*$`; `status` `active`\|`paused`; `core_entity_id` (nút `app` trong `maox_core`); `access_ttl_minutes`; `deleted_at` (xoá mềm); `manifest_version` (int, NULL = chưa nhận), `manifest_body`, `manifest_result` (jsonb), `manifest_at` — manifest mới nhất đã áp dụng |
-| Tài khoản | `users` | `UNIQUE(app_id, lower(email))`, `UNIQUE(app_id, username)`, `CHECK(email OR username)`; `status` `active`\|`locked`; `is_superuser`; `must_change_password`; `email_unverified` (true chỉ với tài khoản tự đăng ký chưa nhập mã; chặn đăng nhập) |
+| Tài khoản | `users` | `email` và `name` bắt buộc (`name` không rỗng); `UNIQUE(app_id, lower(email))`; `status` `active`\|`locked`; `is_superuser`; `must_change_password`; `email_unverified` (true chỉ với tài khoản tự đăng ký chưa nhập mã; chặn đăng nhập) |
 | | `user_sessions` | Một phiên = chuỗi refresh token xoay vòng: `token_hash`, `prev_token_hash` (ân hạn), `expires_at`, `absolute_expires_at`, `revoked_at` |
 | | `api_keys` | `key_prefix` (hiển thị), `key_hash` (băm, duy nhất), `revoked_at`, `last_used_at` |
 | Cây | `resource_types` | `UNIQUE(app_id, code)`; `is_container`, `allowed_parent_types text[]`, `attr_schema jsonb`, `source`, `archived_at` |
@@ -61,3 +61,17 @@ Phần "vai trò + cây" của kiểm quyền nằm trong CSDL để một truy 
 
 - Sao lưu: `pg_dump` CSDL `maox` **và** thư mục khoá ký (mất khoá = mọi token hiện hành vô hiệu, không mất dữ liệu).
 - `audit_logs` chỉ tăng; chưa có chính sách giữ/xoá (⚪ [Lộ trình](06-lo-trinh.md)).
+
+## Migration 0007: bỏ `username`, bắt buộc họ tên
+
+Làm trong một transaction (lỗi thì rollback cả file, API không khởi động):
+
+1. Dừng với thông báo rõ nếu còn tài khoản không có email (chỉ có `username`). Core không tự bịa email; phải bổ sung email hoặc xoá các tài khoản đó trước.
+2. Tên trống được điền bằng phần đầu của email (tài khoản không bị mất, người dùng sửa lại sau).
+3. Xoá cột `username` và các ràng buộc liên quan; `email` và `name` thành `NOT NULL`, thêm `CHECK (btrim(name) <> '')`.
+
+Triển khai lên môi trường có dữ liệu:
+
+- `pg_dump` trước khi chạy (cột `username` bị xoá, không hoàn lại được từ migration).
+- **Cập nhật app khách trước, Core sau.** Core cũ nhận `name` tuỳ chọn nên app mới gửi `name` vẫn chạy được; Core mới trả 422 nếu `/auth/signup` thiếu `name`.
+- Token đã cấp có thể còn claim `username`; app khách không nên dựa vào claim này (đã bỏ).

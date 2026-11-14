@@ -9,7 +9,7 @@ export const loginSchema = z.object({
 
 export const signupSchema = z.object({
   email: z.string().trim().email('Email không hợp lệ'),
-  name: z.string().trim(),
+  name: z.string().trim().min(1, 'Nhập họ và tên'),
   org: z.string().trim().min(1, 'Nhập tên tổ chức'),
   password: z.string().min(PASSWORD_MIN, `Mật khẩu tối thiểu ${PASSWORD_MIN} ký tự`),
   password_confirm: z.string(),

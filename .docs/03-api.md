@@ -26,7 +26,7 @@ App `paused` → mọi đăng nhập và API key của app bị từ chối (403
 
 ### JWT
 
-RS256, ký bằng khoá trong `API_JWT_KEY_DIR`; công khai qua JWKS (có `kid`). Claim: `iss`, `aud` = `app`, `sub` = user id, `app` = app code, `sid` = id phiên, `iat`, `exp`, `email`/`username`. TTL mặc định 60 phút, mỗi app đặt thấp hơn được (`access_ttl_minutes`). Mỗi request, Core còn kiểm phiên chưa thu hồi và user còn `active`; backend khách tự verify bằng JWKS thì dùng [`/service/sessions/check`](#4-service-api-service) cho thao tác nhạy cảm.
+RS256, ký bằng khoá trong `API_JWT_KEY_DIR`; công khai qua JWKS (có `kid`). Claim: `iss`, `aud` = `app`, `sub` = user id, `app` = app code, `sid` = id phiên, `iat`, `exp`, `email`. TTL mặc định 60 phút, mỗi app đặt thấp hơn được (`access_ttl_minutes`). Mỗi request, Core còn kiểm phiên chưa thu hồi và user còn `active`; backend khách tự verify bằng JWKS thì dùng [`/service/sessions/check`](#4-service-api-service) cho thao tác nhạy cảm.
 
 Refresh token xoay vòng: mỗi lần refresh nhận token mới; token cũ còn dùng được `API_REFRESH_GRACE_SECONDS` (30) để hai tab không lỗi; dùng lại sau đó = bị lộ → thu hồi cả phiên. Hạn trượt 30 ngày, tuyệt đối 90 ngày.
 
@@ -34,12 +34,12 @@ Refresh token xoay vòng: mỗi lần refresh nhận token mới; token cũ còn
 
 | Phương thức | Đường dẫn | Thân | Kết quả |
 |---|---|---|---|
-| `POST` | `/auth/signup` | `{app_code, email, password≥8, password_confirm, name?, org?}` | 201 `{user_id, tenant_entity_id?, verification_required: true}`. `password_confirm` phải trùng `password`, lệch thì 400 `PASSWORD_MISMATCH`. `org` chỉ dùng cho `maox_core` (tạo tổ chức). Tài khoản ở trạng thái **chờ xác minh email**, Core gửi mã OTP; chưa đăng nhập được cho tới khi `verify-email`. Lời mời đang chờ theo email được nhận ở lần đăng nhập đầu |
+| `POST` | `/auth/signup` | `{app_code, email, password≥8, password_confirm, name, org?}` | 201 `{user_id, tenant_entity_id?, verification_required: true}`. `password_confirm` phải trùng `password`, lệch thì 400 `PASSWORD_MISMATCH`. `org` chỉ dùng cho `maox_core` (tạo tổ chức). Tài khoản ở trạng thái **chờ xác minh email**, Core gửi mã OTP; chưa đăng nhập được cho tới khi `verify-email`. Lời mời đang chờ theo email được nhận ở lần đăng nhập đầu |
 | `POST` | `/auth/verify-email` | `{app_code, email, code}` | 204, mở khoá đăng nhập. Sai/hết hạn → 400 `OTP_INVALID` |
 | `POST` | `/auth/resend-otp` | `{app_code, email}` | Luôn 204 (không lộ email có tồn tại, kể cả khi đang bị giới hạn gửi lại). Chỉ gửi nếu tài khoản đang chờ xác minh |
 | `POST` | `/auth/forgot-password` | `{app_code, email}` | Luôn 204, giống nhau dù email có tài khoản hay không. Có tài khoản `active` thì gửi mã đặt lại |
 | `POST` | `/auth/reset-password` | `{app_code, email, code, new_password≥8}` | 204; thu hồi **mọi** phiên. Sai/hết hạn → 400 `OTP_INVALID` |
-| `POST` | `/auth/login` | `{app_code, login, password}` (`login` = email hoặc username) | `{access_token, token_type, expires_in, refresh_token, must_change_password}`. Sai → 401 `LOGIN_FAILED`; khoá → 403 `ACCOUNT_LOCKED`; chưa xác minh email → 403 `EMAIL_NOT_VERIFIED` |
+| `POST` | `/auth/login` | `{app_code, login, password}` (`login` = email) | `{access_token, token_type, expires_in, refresh_token, must_change_password}`. Sai → 401 `LOGIN_FAILED`; khoá → 403 `ACCOUNT_LOCKED`; chưa xác minh email → 403 `EMAIL_NOT_VERIFIED` |
 | `POST` | `/auth/refresh` | `{refresh_token}` | cặp token mới |
 | `POST` | `/auth/logout` | `{refresh_token?}` | 204, thu hồi phiên |
 | `GET` | `/me` | | Hồ sơ (kèm tổ chức với `maox_core`) |
@@ -106,11 +106,11 @@ Tạo tài nguyên có dữ liệu nghiệp vụ: (1) `POST /service/entities` l
 
 ### Tài khoản
 
-Cho tài khoản nội bộ không email (đăng nhập bằng `username`).
+Mọi tài khoản đều có email và họ tên (không có username). Core là nơi **duy nhất** kê khai họ tên.
 
 | Phương thức | Đường dẫn | Mô tả |
 |---|---|---|
-| `POST` | `/service/users` | `{email? \| username?, password≥8, name?, must_change_password?}` (cần ít nhất email hoặc username; trùng → 409 `EMAIL_TAKEN`/`USERNAME_TAKEN`) |
+| `POST` | `/service/users` | `{email, name, password≥8, must_change_password?}` (thiếu email hoặc họ tên → 422; trùng email → 409 `EMAIL_TAKEN`) |
 | `GET` | `/service/users/{id}` | Xem. Người đã xoá mềm vẫn trả 200 với `status: "deleted"` và `deleted_at` (không phải 404), để app biết tài khoản đã bị xoá |
 | `PATCH` | `/service/users/{id}` | `name`, `status` (`active`\|`locked`), `is_superuser`, `password` (đặt lại), `must_change_password`. Khoá hoặc đặt lại mật khẩu đăng xuất mọi phiên |
 | `GET` | `/service/events` | Luồng sự kiện của app (`after`, `limit`, `type`), xem [Sự kiện và webhook](07-su-kien-webhook.md) |
@@ -201,7 +201,7 @@ Quy tắc theo nguồn: chỉ mục `custom` xoá được (409 `*_MANAGED` nế
 | 403 | `FORBIDDEN`, `ROLE_ESCALATION`, `CORE_ONLY`, `APP_PAUSED`, `ACCOUNT_LOCKED`, `EMAIL_NOT_VERIFIED` |
 | 410 | `USER_PURGED` |
 | 404 | `NOT_FOUND`, `APP_NOT_FOUND`, `ENTITY_NOT_FOUND`, `USER_NOT_FOUND`, `MEMBER_NOT_FOUND`, `POLICY_NOT_FOUND`, `API_KEY_NOT_FOUND` |
-| 409 | `APP_CODE_TAKEN`, `EMAIL_TAKEN`, `USERNAME_TAKEN`, `TYPE_EXISTS`, `TYPE_IN_USE`, `TYPE_MANAGED`, `ROLE_EXISTS`, `ROLE_MANAGED`, `ROLE_ADMIN_FIXED`, `PERMISSION_EXISTS`, `USER_DELETED`, `USER_NOT_DELETED` |
+| 409 | `APP_CODE_TAKEN`, `EMAIL_TAKEN`, `TYPE_EXISTS`, `TYPE_IN_USE`, `TYPE_MANAGED`, `ROLE_EXISTS`, `ROLE_MANAGED`, `ROLE_ADMIN_FIXED`, `PERMISSION_EXISTS`, `USER_DELETED`, `USER_NOT_DELETED` |
 | 422 | `VALIDATION_ERROR`, `TYPE_UNKNOWN`, `TYPE_ARCHIVED`, `PARENT_UNKNOWN`, `PARENT_REQUIRED`, `PARENT_NOT_ALLOWED`, `ROLE_UNKNOWN`, `PERMISSION_UNKNOWN`, `POLICY_SUBJECT`, `POLICY_TARGET`, `MANIFEST_PARENT_UNKNOWN`, `MANIFEST_PERMISSION_UNKNOWN` |
 
 Thêm mã mới: khai báo ở service bằng `Conflict("MÃ", "…")` v.v. (xem [Kiến trúc](05-kien-truc.md)) và bổ sung bảng này.
@@ -210,8 +210,9 @@ Thêm mã mới: khai báo ở service bằng `Conflict("MÃ", "…")` v.v. (xem
 
 1. Web Core: tạo app, lấy `app code`; (nếu có backend) tạo API key.
 2. Backend đặt `MAOX_URL`, `MAOX_APP_CODE`, `MAOX_API_KEY`; khởi động thì `PUT /service/manifest` (thử lại nếu Core chưa sẵn sàng).
-3. Người dùng đăng ký và đăng nhập thẳng với Core (app khách **không** tự làm OTP hay gửi mail): `/auth/signup` (form phải có ô **Nhập lại mật khẩu** và gửi kèm `password_confirm`, thiếu thì 422, lệch thì 400 `PASSWORD_MISMATCH`) → nhập mã `/auth/verify-email` → `/auth/login` kèm `app_code`; quên mật khẩu qua `/auth/forgot-password` + `/auth/reset-password`. Web giữ token ở cookie HttpOnly. Giao diện của app khách chỉ cần gọi các endpoint này (xử lý `EMAIL_NOT_VERIFIED` bằng cách cho nhập mã).
-4. Mỗi request: backend verify JWT bằng JWKS (cache theo `kid`, tải lại khi gặp `kid` lạ; kiểm `exp` và `app == MAOX_APP_CODE`, sai → 403), lấy `sub` làm `user_id`.
-5. Thao tác cần quyền: `/service/check` hoặc `/check/batch`; danh sách: `/service/accessible` hay `/entities/visible`. Thao tác nhạy cảm: thêm `/service/sessions/check`.
+3. Người dùng đăng ký và đăng nhập thẳng với Core (app khách **không** tự làm OTP hay gửi mail): `/auth/signup` (form phải có ô **Họ và tên** gửi kèm `name`, thiếu thì 422; và ô **Nhập lại mật khẩu** gửi kèm `password_confirm`, thiếu thì 422, lệch thì 400 `PASSWORD_MISMATCH`) → nhập mã `/auth/verify-email` → `/auth/login` kèm `app_code`; quên mật khẩu qua `/auth/forgot-password` + `/auth/reset-password`. Web giữ token ở cookie HttpOnly. Giao diện của app khách chỉ cần gọi các endpoint này (xử lý `EMAIL_NOT_VERIFIED` bằng cách cho nhập mã).
+4. **Thông tin người dùng:** Core cung cấp `user id`, `email` và **họ và tên** của người dùng (`GET /service/users/{id}`, `GET /me`). App khách **không cần thu thập thêm họ và tên**: lấy từ Core (hoặc lưu bản sao để hiển thị) và không làm ô nhập họ tên riêng. Đổi họ tên (`PATCH /service/users/{id}`) cũng làm ở Core. Nếu app lưu bản sao họ tên thì nhận sự kiện `user.renamed` (xem `07-su-kien-webhook.md`, mục "Họ tên: Core là nguồn duy nhất") để cập nhật. Ví dụ: form đăng ký của CLB gửi email, họ tên, mật khẩu sang Core; hồ sơ thành viên lấy họ tên từ Core; sau đó CLB chỉ hỏi mã sinh viên, lớp, ban.
+5. Mỗi request: backend verify JWT bằng JWKS (cache theo `kid`, tải lại khi gặp `kid` lạ; kiểm `exp` và `app == MAOX_APP_CODE`, sai → 403), lấy `sub` làm `user_id`.
+6. Thao tác cần quyền: `/service/check` hoặc `/check/batch`; danh sách: `/service/accessible` hay `/entities/visible`. Thao tác nhạy cảm: thêm `/service/sessions/check`.
 
 App chỉ có giao diện trình duyệt: bỏ bước 1 (key) và 2, dùng `/my/*` ([maox-demo](../../maox-auth-demo/docs/README.md)).

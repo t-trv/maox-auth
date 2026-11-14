@@ -1,4 +1,4 @@
-"""App service quản lý thành viên và tài khoản: gán vai trò trên tài nguyên, lời mời, tài khoản chỉ có username."""
+"""App service quản lý thành viên và tài khoản: gán vai trò trên tài nguyên, lời mời, tài khoản do app tạo."""
 from conftest import app_user, login, mk, signup, svc, uniq, visible
 
 
@@ -39,27 +39,28 @@ def test_member_existing_and_invited_before_signup(client, owner, make_app):
     assert visible(client, key, uid2) == []
 
 
-def test_service_creates_username_account(client, owner, make_app):
+def test_service_creates_account(client, owner, make_app):
     app = make_app()
     key = svc(client, owner, app)
     _, uid, _ = app_user(client, app)
     root = mk(client, key, "Shop", uid)
-    body = {"username": "shop.thungan1", "name": "Thu ngân", "password": "matkhau123", "must_change_password": True}
+    mail = f"{uniq()}@x.vn"
+    body = {"email": mail, "name": "Thu ngân", "password": "matkhau123", "must_change_password": True}
     s = client.post("/api/v1/service/users", headers=key, json=body).json()
-    assert s["email"] is None and s["must_change_password"]
+    assert s["email"] == mail and s["name"] == "Thu ngân" and s["must_change_password"]
     assert client.post("/api/v1/service/users", headers=key, json=body).status_code == 409
-    assert client.post("/api/v1/service/users", headers=key, json={"password": "matkhau123"}).status_code == 422  # thiếu email/username
+    assert client.post("/api/v1/service/users", headers=key, json={"password": "matkhau123"}).status_code == 422  # thiếu email, họ tên
     assert client.post(f"/api/v1/service/entities/{root}/members", headers=key, json={"email": "x@x.vn", "role_code": "viewer"}).status_code == 201
 
-    hs = login(client, "shop.thungan1", app, "matkhau123")
-    assert client.get("/api/v1/me", headers=hs).json()["username"] == "shop.thungan1"
+    hs = login(client, mail, app, "matkhau123")
+    assert client.get("/api/v1/me", headers=hs).json()["name"] == "Thu ngân"
     # đặt lại mật khẩu: phiên cũ chết, đăng nhập lại bằng mật khẩu mới
     assert client.patch(f"/api/v1/service/users/{s['id']}", headers=key, json={"password": "matkhau456"}).json()["must_change_password"]
     assert client.get("/api/v1/me", headers=hs).status_code == 401
-    login(client, "shop.thungan1", app, "matkhau456")
+    login(client, mail, app, "matkhau456")
     # khoá -> không đăng nhập được; tài khoản app khác không đụng được
     client.patch(f"/api/v1/service/users/{s['id']}", headers=key, json={"status": "locked"})
-    assert client.post("/api/v1/auth/login", json={"app_code": app, "login": "shop.thungan1", "password": "matkhau456"}).status_code == 403
+    assert client.post("/api/v1/auth/login", json={"app_code": app, "login": mail, "password": "matkhau456"}).status_code == 403
     other = svc(client, owner, make_app())
     assert client.get(f"/api/v1/service/users/{s['id']}", headers=other).status_code == 404
     assert client.delete(f"/api/v1/service/users/{s['id']}", headers=key).status_code == 204

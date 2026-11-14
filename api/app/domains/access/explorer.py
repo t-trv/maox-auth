@@ -32,7 +32,7 @@ def visible_entities(db: Connection, app_id, body: VisibleIn) -> VisibleOut:
     create = {t["code"]: _ids(db, body.user_id, f"{t['code']}:create", ctx) for t in live}
     rows = db.execute(
         """SELECT e.id, t.code AS type, e.name, e.parent_id, e.attrs, e.created_at, e.owner_user_id,
-                  (SELECT coalesce(u.email, u.username) FROM users u WHERE u.id = e.owner_user_id) AS owner
+                  (SELECT u.email FROM users u WHERE u.id = e.owner_user_id) AS owner
            FROM entities e JOIN resource_types t ON t.id = e.type_id
            WHERE e.app_id = %s AND e.id = ANY(%s::uuid[]) ORDER BY e.created_at""", (app_id, list(view))).fetchall()
     containers = {t["code"] for t in types if t["is_container"]}
@@ -49,7 +49,7 @@ def visible_entities(db: Connection, app_id, body: VisibleIn) -> VisibleOut:
 
 
 ACCESS_SQL = """
-    SELECT ra.id, 'member' AS kind, ra.user_id, coalesce(u.email, u.username) AS who, r.code AS role_code, r.name AS role_name,
+    SELECT ra.id, 'member' AS kind, ra.user_id, u.email AS who, r.code AS role_code, r.name AS role_name,
            ra.expires_at, coalesce(s.depth > 0, true) AS inherited, ra.entity_id AS source_id, a.name AS source_name,
            (a.owner_user_id IS NOT NULL AND a.owner_user_id = ra.user_id) AS is_owner, coalesce(s.depth, 1000) AS depth
     FROM role_assignments ra

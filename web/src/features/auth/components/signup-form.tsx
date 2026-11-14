@@ -33,8 +33,8 @@ export function SignupForm({ title }: { title: string }) {
   return (
     <AuthShell title={title} subtitle="Tạo tài khoản mới">
       <form onSubmit={submit} className="form">
+        <Field label="Họ và tên"><Input value={v.name} onChange={set('name')} autoComplete="name" maxLength={200} required /></Field>
         <Field label="Email"><Input type="email" value={v.email} onChange={set('email')} required /></Field>
-        <Field label="Họ tên"><Input value={v.name} onChange={set('name')} /></Field>
         <Field label="Tên tổ chức"><Input value={v.org} onChange={set('org')} required /></Field>
         <Field label={`Mật khẩu (≥ ${PASSWORD_MIN} ký tự)`}><Input type="password" minLength={PASSWORD_MIN} value={v.password} onChange={set('password')} autoComplete="new-password" required /></Field>
         <Field label="Nhập lại mật khẩu"><Input type="password" minLength={PASSWORD_MIN} value={v.password_confirm} onChange={set('password_confirm')} autoComplete="new-password" required /></Field>

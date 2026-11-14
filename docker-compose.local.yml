@@ -21,3 +21,15 @@ services:
       - "8013:80"
     volumes:
       - ./.docs:/usr/share/nginx/html:ro
+
+  pgweb:
+    image: sosedoff/pgweb:0.16.2
+    container_name: maox_auth_pgweb
+    restart: unless-stopped
+    environment:
+      PGWEB_DATABASE_URL: postgres://${POSTGRES_USER:-maox}:${POSTGRES_PASSWORD:-maox}@postgres:5432/${POSTGRES_DB:-maox}?sslmode=disable
+    ports:
+      - "127.0.0.1:8014:8081"
+    depends_on:
+      postgres:
+        condition: service_healthy

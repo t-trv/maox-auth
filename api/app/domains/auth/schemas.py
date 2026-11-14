@@ -12,13 +12,13 @@ class SignupIn(BaseModel):
     email: EmailStr
     password: str = Field(min_length=8, max_length=200)
     password_confirm: str = Field(max_length=200)  # nhập lại mật khẩu; phải trùng `password`
-    name: str = ""
+    name: str = Field(min_length=1, max_length=200)  # họ và tên: bắt buộc, Core là nơi duy nhất kê khai
     org: str = ""  # chỉ cho maox_core: tên tổ chức (tenant)
 
 
 class LoginIn(BaseModel):
     app_code: str = settings.core_app_code
-    login: str = Field(min_length=1, max_length=320)  # email hoặc username
+    login: str = Field(min_length=1, max_length=320)  # email
     password: str
 
 
@@ -71,8 +71,7 @@ class TenantBrief(Out):
 
 class MeOut(Out):
     id: UUID
-    email: str | None = None
-    username: str | None = None
+    email: str
     name: str
     status: str
     must_change_password: bool

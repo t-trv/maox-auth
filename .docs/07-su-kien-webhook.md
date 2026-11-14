@@ -46,6 +46,7 @@ Sự kiện do chính app gây ra vẫn được gửi (để luồng sự kiệ
 | `user.restored` | Khôi phục từ thùng rác | `user_id` | Hiện lại |
 | `user.purged` | Xoá vĩnh viễn (thủ công hoặc hết hạn thùng rác) | `user_id`, `purged_at` | **Xoá hoặc ẩn danh dữ liệu cá nhân** của mã này. Core không đợi app xác nhận |
 | `user.locked`, `user.unlocked` | Khoá, mở khoá | `user_id` | Chặn hoặc cho dùng |
+| `user.renamed` | Đổi họ và tên (tab Người dùng hoặc `PATCH /service/users/{id}`) | `user_id`, `name` | Nếu app có lưu bản sao họ tên thì cập nhật theo. Chỉ phát khi tên thật sự đổi |
 
 Sau `user.deleted`: người đó không đăng nhập được, mọi phiên bị thu hồi (token đã cấp còn dùng tới khi hết hạn, tối đa `API_JWT_TTL_MINUTES`). `user.purged` luôn đến sau `user.deleted` của cùng `user_id`.
 
@@ -142,6 +143,7 @@ Hỏi trạng thái một người dùng: `GET /service/users/{id}`:
 |---|---|
 | `user.deleted` | Đặt `members.deleted_at`, ẩn khỏi danh sách thành viên, số chờ duyệt và danh sách ban |
 | `user.restored` | Bỏ `deleted_at` |
+| `user.renamed` | Cập nhật `members.name` |
 | `user.purged` | Xoá mã điểm danh, điểm danh, đăng ký hoạt động, trạng thái đọc thông báo, rồi hồ sơ |
 | `entity.deleted` / `entity.renamed` (actor khác `service`) | Xoá hoặc đổi tên ban và hoạt động có `external_entity_id` tương ứng |
 
@@ -160,3 +162,12 @@ Hỏi trạng thái một người dùng: `GET /service/users/{id}`:
 2. Đăng ký (`PUT /service/webhook`), lưu `secret` vào cấu hình của app.
 3. Với mỗi loại sự kiện cần quan tâm, quyết định cách xử lý (ẩn, xoá, ẩn danh). Dữ liệu cá nhân phải bị xoá khi nhận `user.purged`.
 4. Khi khởi động, gọi `GET /service/events?after=<id cuối>` để bắt kịp phần đã lỡ.
+
+## Họ tên: Core là nguồn duy nhất
+
+Core cấp `user id`, email và họ và tên (nhập lúc đăng ký). App khách:
+
+1. **Không hỏi lại họ tên** ở form đăng ký hay form hồ sơ. Form đăng ký của app gửi `email`, `name`, `password`, `password_confirm` sang `POST /auth/signup`.
+2. **Lần đầu người dùng vào app**, tạo hồ sơ cục bộ và lấy `name` từ `GET /service/users/{id}` (hoặc `/me`). Đừng đoán từ email.
+3. **Sau đó chỉ khai thông tin nghiệp vụ** của app (CLB: mã sinh viên, lớp, ban…). Không cho sửa họ tên trong app; muốn đổi thì đổi ở Core.
+4. **Nếu lưu bản sao họ tên** (để tìm kiếm, sắp xếp, hiển thị nhanh), nhận `user.renamed` để cập nhật. Bản sao này chỉ là cache, bị lệch thì bù bằng `GET /service/users/{id}`.

@@ -8,8 +8,8 @@ export const initials = (name: string): string =>
 export const formatDate = (iso: string): string => new Date(iso).toLocaleDateString('vi-VN', { timeZone: APP_TZ })
 export const formatDateTime = (iso: string): string => new Date(iso).toLocaleString('vi-VN', { timeZone: APP_TZ })
 
-export const displayName = (me: { name: string; email?: string | null; username?: string | null }): string =>
-  me.name || me.email?.split('@')[0] || me.username || ''
+export const displayName = (me: { name: string; email?: string | null }): string =>
+  me.name || me.email?.split('@')[0] || ''
 
 /** Kiểm dữ liệu form bằng zod; sai thì ném Error với thông điệp đầu tiên (Drawer / form tự hiển thị). */
 export function parseForm<S extends z.ZodType>(schema: S, value: unknown): z.output<S> {
