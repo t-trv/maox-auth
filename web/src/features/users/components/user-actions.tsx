@@ -1,49 +1,40 @@
 'use client'
 
 import { useState } from 'react'
-import { Drawer, Field, RowActions, Select } from '@/components/ui'
+import { Drawer, Field, Input, RowActions, Select } from '@/components/ui'
 import type { Role } from '@/features/rbac'
-import { useDeleteUser, usePatchUser, usePurgeUser, useRestoreUser, useSetUserRole } from '../hooks/use-users'
+import { usePatchUser, useSetUserRole } from '../hooks/use-users'
 import type { AppUser } from '../types'
-
-/** Hành động của người trong thùng rác: khôi phục hoặc xoá vĩnh viễn. */
-export function TrashRowActions({ code, user }: { code: string; user: AppUser }) {
-  const restore = useRestoreUser(code)
-  const purge = usePurgeUser(code)
-  const who = `${user.name} (${user.email})`
-  return (
-    <RowActions title={user.name} actions={[
-      { label: 'Khôi phục', run: () => restore.mutateAsync(user.id) },
-      { label: 'Xoá vĩnh viễn', danger: true, confirm: `Xoá vĩnh viễn ${who}? Không thể khôi phục.`, run: () => purge.mutateAsync(user.id) },
-    ]} />
-  )
-}
 
 export function UserRowActions({ code, user, roles }: { code: string; user: AppUser; roles: Role[] }) {
   const [editing, setEditing] = useState(false)
   const [role, setRole] = useState(user.roles[0] ?? '')
+  const [until, setUntil] = useState('')
   const patch = usePatchUser(code)
   const setUserRole = useSetUserRole(code)
-  const del = useDeleteUser(code)
   const who = user.name
   const active = user.status === 'active'
   return (
     <>
       <RowActions title={who} actions={[
         { label: 'Đổi vai trò', run: () => setEditing(true) },
-        { label: user.is_superuser ? 'Bỏ Super User' : 'Đặt làm Super User', run: () => patch.mutateAsync({ id: user.id, is_superuser: !user.is_superuser }) },
-        { label: active ? 'Khoá' : 'Mở khoá', danger: active, confirm: active ? `Khoá tài khoản ${who}?` : undefined, run: () => patch.mutateAsync({ id: user.id, status: active ? 'locked' : 'active' }) },
-        { label: 'Xoá', danger: true, confirm: `Chuyển ${who} vào thùng rác? Người này sẽ bị đăng xuất và không đăng nhập được nữa; có thể khôi phục.`, run: () => del.mutateAsync(user.id) },
-      ]} />
+        { label: user.is_superuser ? 'Bỏ Super User' : 'Đặt làm Super User', danger: !user.is_superuser,
+          confirm: user.is_superuser ? `Bỏ Super User của ${who}? Người này chỉ còn các quyền từ vai trò được gán.` : `CẢNH BÁO: Super User có MỌI quyền ở MỌI nơi trong app này, không cần vai trò nào. Đặt ${who} làm Super User? Thao tác được ghi vào nhật ký.`,
+          run: () => patch.mutateAsync({ id: user.id, is_superuser: !user.is_superuser }) },
+        { label: active ? 'Khoá' : 'Mở khoá', danger: active, confirm: active ? `Khoá tài khoản ${who}?` : undefined, run: () => patch.mutateAsync({ id: user.id, status: active ? 'locked' : 'active' }) },      ]} />
       {editing && (
         <Drawer title={`Vai trò của ${who}`} submitLabel="Lưu" onClose={() => setEditing(false)}
-          onSubmit={() => setUserRole.mutateAsync({ id: user.id, role_code: role || null })}>
+          onSubmit={() => setUserRole.mutateAsync({ id: user.id, role_code: role || null, expires_at: role && until ? new Date(`${until}T23:59:59`).toISOString() : null })}>
           <Field label="Vai trò (áp cho toàn ứng dụng)">
             <Select value={role} onChange={(e) => setRole(e.target.value)}>
               <option value="">Không có</option>
               {roles.map((r) => <option key={r.code} value={r.code}>{r.name}</option>)}
             </Select>
           </Field>
+          <Field label="Hết hạn vào ngày (không bắt buộc)">
+            <Input type="date" value={until} min={new Date().toISOString().slice(0, 10)} onChange={(e) => setUntil(e.target.value)} disabled={!role} />
+          </Field>
+          <p className="hint">Để trống = không hết hạn. Qua ngày này vai trò tự mất tác dụng.</p>
         </Drawer>
       )}
     </>

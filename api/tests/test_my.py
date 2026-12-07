@@ -1,12 +1,12 @@
 """/my: người dùng của app tự thao tác bằng access token (không cần API key)."""
-from conftest import app_user
+from conftest import app_user, app_user_operator
 
 M = "/api/v1/my"
 
 
 def test_cay_long_nhau_va_chi_thay_phan_duoc_cap(client, owner, make_app):
     app = make_app()
-    ha, _, _ = app_user(client, app)
+    ha, _, _ = app_user_operator(client, owner, app)
     hb, _, bemail = app_user(client, app)
     # A tạo space gốc, space con, rồi space cháu
     root = client.post(f"{M}/entities", headers=ha, json={"type": "space", "name": "Gốc"}).json()["id"]
@@ -31,7 +31,7 @@ def test_cay_long_nhau_va_chi_thay_phan_duoc_cap(client, owner, make_app):
 
 def test_moi_email_chua_co_tai_khoan_thanh_loi_moi_va_doi_vai_tro(client, owner, make_app):
     app = make_app()
-    ha, _, _ = app_user(client, app)
+    ha, _, _ = app_user_operator(client, owner, app)
     root = client.post(f"{M}/entities", headers=ha, json={"type": "space", "name": "Gốc"}).json()["id"]
     r = client.post(f"{M}/entities/{root}/members", headers=ha, json={"email": "chua.co@x.vn", "role_code": "viewer"})
     assert r.status_code == 201 and r.json()["kind"] == "invitation"
@@ -51,7 +51,7 @@ def test_loai_tai_nguyen_va_vai_tro_cua_app(client, owner, make_app):
 
 def test_core_gan_vai_tro_toan_ung_dung(client, owner, make_app):
     app = make_app()
-    ha, uid, _ = app_user(client, app)
+    ha, uid, _ = app_user_operator(client, owner, app)
     hb, bid, _ = app_user(client, app)
     root = client.post(f"{M}/entities", headers=ha, json={"type": "space", "name": "Gốc"}).json()["id"]
     assert client.get(f"{M}/entities", headers=hb).json()["items"] == []
@@ -73,7 +73,7 @@ def test_tao_loai_o_core_tu_co_quyen_va_tao_duoc_trong_space(client, owner, make
     assert r.status_code == 201
     perms = {p["code"] for p in client.get(f"/api/v1/apps/{app}/permissions", headers=owner).json()}
     assert {"bill:view", "bill:create", "bill:update", "bill:delete"} <= perms
-    ha, _, _ = app_user(client, app)
+    ha, _, _ = app_user_operator(client, owner, app)
     root = client.post(f"{M}/entities", headers=ha, json={"type": "space", "name": "Gốc"}).json()["id"]
     tree = client.get(f"{M}/entities", headers=ha).json()["items"]
     assert "bill" in next(i for i in tree if i["id"] == root)["creatable"]

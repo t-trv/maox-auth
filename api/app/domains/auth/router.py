@@ -1,22 +1,24 @@
 from typing import Annotated
 
-from fastapi import APIRouter, BackgroundTasks, Depends
+from fastapi import APIRouter, BackgroundTasks, Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials
 
+from ...core import ratelimit
 from ...core.auth import bearer, current_user
 from ...core.db import Db
 from ...core.exceptions import AppError, BadRequest, Unauthorized
 from . import otp, service, sessions
-from .schemas import (EmailIn, LoginIn, LogoutIn, MeOut, PasswordIn, RefreshIn, ResetPasswordIn, SignupIn, SignupOut,
-                      TokenOut, VerifyEmailIn)
+from .schemas import EmailIn, LoginIn, LogoutIn, MeOut, PasswordIn, RefreshIn, ResetPasswordIn, SignupIn, SignupOut, TokenOut, VerifyEmailIn
 
 router = APIRouter(prefix="/api/v1")
 Claims = Annotated[dict, Depends(current_user)]
+Cred = Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)]
 
 
 @router.post("/auth/signup", status_code=201, response_model=SignupOut)
-def signup(body: SignupIn, db: Db, bg: BackgroundTasks):
-    out, code = service.signup(db, body)
+def signup(body: SignupIn, db: Db, bg: BackgroundTasks, request: Request, cred: Cred):
+    ip, trusted = ratelimit.client_ip(db, request, cred, body.app_code)
+    out, code = service.signup(db, body, ip, trusted)
     db.commit()
     if code:
         bg.add_task(otp.send, body.email, "verify", code)  # gửi sau khi trả lời: thời gian phản hồi không phụ thuộc mail
@@ -41,12 +43,21 @@ def resend_otp(body: EmailIn, db: Db, bg: BackgroundTasks):
 
 
 @router.post("/auth/forgot-password", status_code=204)
-def forgot_password(body: EmailIn, db: Db, bg: BackgroundTasks):
-    """Luôn trả 204, giống nhau dù email có tồn tại hay không."""
-    code = service.forgot_password(db, body.app_code, body.email)
+def forgot_password(body: EmailIn, db: Db, bg: BackgroundTasks, request: Request, cred: Cred):
+    """Luôn trả 204, giống nhau dù email có tồn tại hay không (hoặc bị giới hạn)."""
+    ip, trusted = ratelimit.client_ip(db, request, cred, body.app_code)
+    code = service.forgot_password(db, body.app_code, body.email, ip, trusted)
     db.commit()
     if code:
         bg.add_task(otp.send, body.email, "reset", code)
+
+
+@router.post("/auth/check-reset-code", status_code=204)
+def check_reset_code(body: VerifyEmailIn, db: Db):
+    ok = service.check_reset_code(db, body.app_code, body.email, body.code)
+    db.commit()
+    if not ok:
+        raise BadRequest("OTP_INVALID", "Mã không đúng hoặc đã hết hạn")
 
 
 @router.post("/auth/reset-password", status_code=204)
@@ -58,8 +69,9 @@ def reset_password(body: ResetPasswordIn, db: Db):
 
 
 @router.post("/auth/login", response_model=TokenOut)
-def login(body: LoginIn, db: Db):
-    out = service.login(db, body)
+def login(body: LoginIn, db: Db, request: Request, cred: Cred):
+    ip, _ = ratelimit.client_ip(db, request, cred, body.app_code)
+    out = service.login(db, body, ip)
     db.commit()
     return out
 
@@ -74,7 +86,7 @@ def refresh(body: RefreshIn, db: Db):
 
 
 @router.post("/auth/logout", status_code=204)
-def logout(db: Db, cred: Annotated[HTTPAuthorizationCredentials | None, Depends(bearer)], body: LogoutIn | None = None):
+def logout(db: Db, cred: Cred, body: LogoutIn | None = None):
     """Thu hồi phiên của access token (nếu còn hợp lệ) và/hoặc của refresh token."""
     sid = None
     if cred:

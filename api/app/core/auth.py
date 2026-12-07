@@ -65,7 +65,7 @@ def require_app_key(db: Db, cred: Annotated[HTTPAuthorizationCredentials | None,
         raise Unauthorized("API_KEY_MISSING", "Thiếu API key của app (Authorization: Bearer mx_live_...)")
     k = db.execute(
         """SELECT a.id, a.code, a.status, k.id AS key_id FROM api_keys k JOIN apps a ON a.id = k.app_id
-           WHERE k.key_hash = %s AND k.revoked_at IS NULL AND a.deleted_at IS NULL""", (sha256(cred.credentials),)).fetchone()
+           WHERE k.key_hash = %s AND k.revoked_at IS NULL""", (sha256(cred.credentials),)).fetchone()
     if not k:
         raise Unauthorized("API_KEY_INVALID", "API key không hợp lệ hoặc đã bị thu hồi")
     if k["status"] != "active":

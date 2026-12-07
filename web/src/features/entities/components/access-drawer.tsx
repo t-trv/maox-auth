@@ -16,25 +16,40 @@ function RoleSelect({ roles, value, onChange }: { roles: Role[]; value: string; 
   )
 }
 
+/** Ô chọn ngày hết hạn của vai trò (không bắt buộc). Giá trị ngày dạng yyyy-mm-dd; hết hạn vào cuối ngày đó. */
+function ExpiryField({ value, onChange }: { value: string; onChange: (v: string) => void }) {
+  return (
+    <Field label="Hết hạn vào ngày (không bắt buộc)">
+      <Input type="date" value={value} min={new Date().toISOString().slice(0, 10)} onChange={(e) => onChange(e.target.value)} />
+    </Field>
+  )
+}
+const toIso = (d: string): string | null => (d ? new Date(`${d}T23:59:59`).toISOString() : null)
+const toDate = (iso: string | null): string => (iso ? new Date(iso).toLocaleDateString('sv-SE') : '')
+
 function AddMemberDrawer({ code, node, roles, onClose }: { code: string; node: TreeNode; roles: Role[]; onClose: () => void }) {
   const [email, setEmail] = useState('')
   const [role, setRole] = useState(roles[0]?.code ?? '')
+  const [until, setUntil] = useState('')
   const add = useAddMember(code, node.id)
   return (
-    <Drawer title={`Gán vai trò trên ${node.name}`} submitLabel="Gán" onClose={onClose} onSubmit={() => add.mutateAsync({ email: email.trim(), role_code: role })}>
+    <Drawer title={`Gán vai trò trên ${node.name}`} submitLabel="Gán" onClose={onClose} onSubmit={() => add.mutateAsync({ email: email.trim(), role_code: role, expires_at: toIso(until) })}>
       <Field label="Email"><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} inputMode="email" autoCapitalize="none" required autoFocus /></Field>
       <RoleSelect roles={roles} value={role} onChange={setRole} />
-      <p className="hint">Email chưa có tài khoản sẽ nhận lời mời 14 ngày, tự gán khi họ đăng ký hoặc đăng nhập.</p>
+      <ExpiryField value={until} onChange={setUntil} />
+      <p className="hint">Email chưa có tài khoản sẽ nhận lời mời 14 ngày, tự gán khi họ đăng ký hoặc đăng nhập (ngày hết hạn chỉ áp cho người đã có tài khoản).</p>
     </Drawer>
   )
 }
 
 function ChangeRoleDrawer({ code, node, row, roles, onClose }: { code: string; node: TreeNode; row: AccessRow; roles: Role[]; onClose: () => void }) {
   const [role, setRole] = useState(row.role_code)
+  const [until, setUntil] = useState(toDate(row.expires_at))
   const change = useChangeMemberRole(code, node.id)
   return (
-    <Drawer title={`Vai trò của ${row.who ?? ''}`} submitLabel="Lưu" onClose={onClose} onSubmit={() => change.mutateAsync({ memberId: row.id, role_code: role })}>
+    <Drawer title={`Vai trò của ${row.who ?? ''}`} submitLabel="Lưu" onClose={onClose} onSubmit={() => change.mutateAsync({ memberId: row.id, role_code: role, expires_at: toIso(until) })}>
       <RoleSelect roles={roles} value={role} onChange={setRole} />
+      {row.kind === 'member' && <ExpiryField value={until} onChange={setUntil} />}
     </Drawer>
   )
 }
@@ -46,7 +61,7 @@ function AccessRowItem({ code, node, row, roles }: { code: string; node: TreeNod
   const from = row.inherited ? `Kế thừa từ ${row.source_name ?? 'toàn ứng dụng'}` : 'Gán trực tiếp'
   return (
     <>
-      <ListRow leading={<Avatar name={who} />} title={who} sub={`${row.role_name} · ${from}`}
+      <ListRow leading={<Avatar name={who} />} title={who} sub={`${row.role_name} · ${from}${row.expires_at ? ` · hết hạn ${new Date(row.expires_at).toLocaleDateString('vi-VN')}` : ''}`}
         meta={(row.is_owner || row.kind === 'invitation') && <>{row.is_owner && <Pill>Chủ sở hữu</Pill>}{row.kind === 'invitation' && <Pill tone="amber">Chờ đăng ký</Pill>}</>}
         actions={!row.inherited && (
           <RowActions title={who} actions={[

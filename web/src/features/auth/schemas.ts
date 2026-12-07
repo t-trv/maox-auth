@@ -27,11 +27,14 @@ export const codeSchema = z.object({ code })
 
 export const forgotSchema = z.object({ email: z.string().trim().email('Email không hợp lệ') })
 
+export const checkCodeSchema = z.object({ email: z.string().trim().email('Email không hợp lệ'), code })
+
 export const resetSchema = z.object({
   email: z.string().trim().email('Email không hợp lệ'),
   code,
   new_password: z.string().min(PASSWORD_MIN, `Mật khẩu mới tối thiểu ${PASSWORD_MIN} ký tự`),
-})
+  new_password_confirm: z.string(),
+}).refine((v) => v.new_password === v.new_password_confirm, { path: ['new_password_confirm'], message: 'Mật khẩu nhập lại không khớp' })
 
 export type LoginInput = z.infer<typeof loginSchema>
 export type SignupInput = z.infer<typeof signupSchema>

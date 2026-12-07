@@ -26,7 +26,7 @@ services:
       API_DATABASE_URL: postgresql://${POSTGRES_USER:-maox}:${POSTGRES_PASSWORD:-maox}@postgres:5432/${POSTGRES_DB:-maox}
       API_JWT_KEY_DIR: /keys
       API_JWT_ISSUER: ${API_JWT_ISSUER:-maox-auth}
-      API_JWT_TTL_MINUTES: ${API_JWT_TTL_MINUTES:-60}
+      API_JWT_TTL_MINUTES: ${API_JWT_TTL_MINUTES:-15}
       API_REFRESH_TTL_DAYS: ${API_REFRESH_TTL_DAYS:-30}
       API_REFRESH_MAX_DAYS: ${API_REFRESH_MAX_DAYS:-90}
       API_REFRESH_GRACE_SECONDS: ${API_REFRESH_GRACE_SECONDS:-30}
@@ -35,8 +35,13 @@ services:
       API_RESEND_API_KEY: ${API_RESEND_API_KEY:-}
       API_MAIL_FROM: ${API_MAIL_FROM:-}
       API_OTP_TTL_MINUTES: ${API_OTP_TTL_MINUTES:-10}
-      API_TRASH_RETENTION_DAYS: ${API_TRASH_RETENTION_DAYS:-30}
-      API_WEBHOOK_MAX_DAYS: ${API_WEBHOOK_MAX_DAYS:-3}
+      API_OTP_MAX_PER_HOUR: ${API_OTP_MAX_PER_HOUR:-3}
+      API_OTP_MAX_ATTEMPTS: ${API_OTP_MAX_ATTEMPTS:-5}
+      API_OTP_RESEND_SECONDS: ${API_OTP_RESEND_SECONDS:-60}
+      API_OTP_VERIFY_MAX_PER_HOUR: ${API_OTP_VERIFY_MAX_PER_HOUR:-5}
+      API_LOGIN_MAX_FAIL_PER_HOUR: ${API_LOGIN_MAX_FAIL_PER_HOUR:-5}
+      API_IP_MAX_PER_HOUR: ${API_IP_MAX_PER_HOUR:-10}
+      API_AUDIT_RETENTION_DAYS: ${API_AUDIT_RETENTION_DAYS:-30}
     volumes:
       - keys:/keys
     # maox-internal: mạng nội bộ cho các dịch vụ cùng máy gọi API (không publish ra host)
@@ -51,7 +56,7 @@ services:
       args:
         WEB_API_URL: ${WEB_API_URL:-http://api:8010}
         WEB_SESSION_NAME: ${WEB_SESSION_NAME:-maox_core}
-    container_name: maox_auth_web_core
+    container_name: maox_auth_web
     restart: unless-stopped
     environment:
       WEB_API_URL: ${WEB_API_URL:-http://api:8010}

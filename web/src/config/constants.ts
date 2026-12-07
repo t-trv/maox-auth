@@ -7,7 +7,7 @@ export const SIGNUP_PATH = '/signup'
 export const FORGOT_PATH = '/forgot-password'
 export const PUBLIC_PATHS = [LOGIN_PATH, SIGNUP_PATH, FORGOT_PATH]
 /** Route proxy `/api/*` chỉ chuyển tiếp các nhóm đường dẫn này sang Maox Auth (login/signup/logout có route riêng) */
-export const PROXY_PREFIXES = ['apps', 'me']
+export const PROXY_PREFIXES = ['apps', 'me', 'overview']
 /** Access token hết hạn sớm hơn thực tế chừng này giây để proxy kịp refresh */
 export const ACCESS_COOKIE_MARGIN_S = 60
 export const REFRESH_COOKIE_DAYS = 30

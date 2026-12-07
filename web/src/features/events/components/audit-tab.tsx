@@ -1,7 +1,6 @@
 'use client'
 
-import { History } from 'lucide-react'
-import { Avatar, Empty, List, ListRow, queryGate } from '@/components/ui'
+import { DataTable, Empty, queryGate, type Column } from '@/components/ui'
 import { formatDateTime } from '@/lib'
 import { useAudit } from '../hooks/use-audit'
 
@@ -13,11 +12,10 @@ export function AuditTab({ code }: { code: string }) {
   const wait = queryGate(logs)
   if (wait || !logs.data) return wait
   if (logs.data.length === 0) return <Empty>Chưa có nhật ký.</Empty>
-  return (
-    <List>
-      {logs.data.map((l) => (
-        <ListRow key={l.id} leading={<Avatar icon={History} />} title={l.action} sub={`${l.actor ?? 'hệ thống'} · ${detail(l.after)}`} meta={formatDateTime(l.created_at)} />
-      ))}
-    </List>
-  )
+  const columns: Column<(typeof logs.data)[number]>[] = [
+    { key: 'action', label: 'Hành động', render: (l) => <>{l.action}<small>{detail(l.after)}</small></> },
+    { key: 'actor', label: 'Người làm', render: (l) => l.actor ?? 'hệ thống' },
+    { key: 'at', label: 'Lúc', render: (l) => formatDateTime(l.created_at) },
+  ]
+  return <DataTable columns={columns} rows={logs.data} rowKey={(l) => String(l.id)} />
 }

@@ -42,6 +42,7 @@ class RoleIn(BaseModel):
     code: str = Field(pattern=CODE, max_length=64)
     name: str = Field(min_length=1, max_length=200)
     description: str = ""
+    level: int = Field(default=0, ge=0, le=1000)  # cấp bậc, càng lớn càng cao
     permissions: list[str] = []
 
 
@@ -108,6 +109,7 @@ class RoleOut(Out):
     name: str
     description: str = ""
     source: str
+    level: int
     permissions: list[str]
 
 

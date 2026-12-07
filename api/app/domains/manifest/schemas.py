@@ -27,6 +27,7 @@ class ManifestRole(BaseModel):
     code: str = Field(pattern=CODE, max_length=64)
     name: str = Field(min_length=1, max_length=200)
     description: str = ""
+    level: int = Field(ge=0, le=1000)  # cấp bậc, bắt buộc; càng lớn càng cao. Chỉ gán / đổi / gỡ được vai trò thấp hơn hẳn cấp của mình
     permissions: list[str] = []  # mã đầy đủ <type>:<action>, có thể trỏ tới quyền có sẵn (vd space:view)
 
 
@@ -47,8 +48,21 @@ class ManifestResult(Out):
 
 
 class ManifestOut(ManifestResult):
-    applied: bool  # false: version không tăng so với bản đã áp dụng, không thay đổi gì
+    applied: bool  # false: version không tăng so với bản đã áp dụng (không đổi gì), hoặc đang chạy thử
     version: int  # version đang áp dụng
+    dry_run: bool = False  # true: chỉ chạy thử, các danh sách trên là những gì SẼ xảy ra, chưa ghi gì
+    reason: str | None = None  # VERSION_NOT_HIGHER: version gửi lên không lớn hơn bản đang áp dụng
+    content_changed: bool | None = None  # nội dung khác bản đang áp dụng; true kèm VERSION_NOT_HIGHER = quên tăng version
+
+
+class ManifestHistoryItem(Out):
+    version: int
+    applied_at: datetime
+    result: ManifestResult
+
+
+class ManifestHistoryOut(ManifestHistoryItem):
+    body: ManifestIn
 
 
 class ManifestStateOut(Out):

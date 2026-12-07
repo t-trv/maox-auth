@@ -6,7 +6,7 @@ class Settings:
     jwt_issuer = os.getenv("API_JWT_ISSUER", "maox-auth")
     jwt_key_dir = os.getenv("API_JWT_KEY_DIR", "./.keys")
     # TTL access token mặc định; giữ previous.pem thêm đúng chừng này phút sau khi xoay khoá
-    jwt_ttl_minutes = int(os.getenv("API_JWT_TTL_MINUTES", "60"))
+    jwt_ttl_minutes = int(os.getenv("API_JWT_TTL_MINUTES", "15"))
     refresh_ttl_days = int(os.getenv("API_REFRESH_TTL_DAYS", "30"))
     refresh_max_days = int(os.getenv("API_REFRESH_MAX_DAYS", "90"))
     refresh_grace_seconds = int(os.getenv("API_REFRESH_GRACE_SECONDS", "30"))
@@ -20,11 +20,14 @@ class Settings:
     otp_ttl_minutes = int(os.getenv("API_OTP_TTL_MINUTES", "10"))
     otp_max_attempts = int(os.getenv("API_OTP_MAX_ATTEMPTS", "5"))
     otp_resend_seconds = int(os.getenv("API_OTP_RESEND_SECONDS", "60"))
-    otp_max_per_hour = int(os.getenv("API_OTP_MAX_PER_HOUR", "5"))
-    # Thùng rác: xoá mềm quá số ngày này thì xoá vĩnh viễn
-    trash_retention_days = int(os.getenv("API_TRASH_RETENTION_DAYS", "30"))
-    # Webhook: quá số ngày này (kể từ lúc phát sự kiện) mà app vẫn không nhận thì bỏ
-    webhook_max_days = int(os.getenv("API_WEBHOOK_MAX_DAYS", "3"))
+    otp_max_per_hour = int(os.getenv("API_OTP_MAX_PER_HOUR", "3"))  # quên mật khẩu, mỗi email
+    otp_verify_max_per_hour = int(os.getenv("API_OTP_VERIFY_MAX_PER_HOUR", "5"))  # gửi lại mã xác minh email, mỗi email
+    # Giới hạn theo giờ (đặt 0 = tắt): đăng nhập sai (mỗi cặp email+IP), đăng ký và quên mật khẩu (mỗi IP thật, chỉ khi backend app gửi IP)
+    login_max_fail_per_hour = int(os.getenv("API_LOGIN_MAX_FAIL_PER_HOUR", "5"))
+    ip_max_per_hour = int(os.getenv("API_IP_MAX_PER_HOUR", "10"))
+    invite_ttl_days = 7
+    # Nhật ký thao tác cũ hơn số ngày này thì job nền xoá
+    audit_retention_days = int(os.getenv("API_AUDIT_RETENTION_DAYS", "30"))
     policy_tz = os.getenv("API_POLICY_TZ", "Asia/Ho_Chi_Minh")
 
 

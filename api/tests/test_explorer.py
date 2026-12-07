@@ -9,9 +9,9 @@ MANIFEST = {
     ],
     "permissions": [{"type": t, "action": a, "name": f"{a} {t}"} for t in ("folder", "file") for a in ("view", "create", "update", "delete")],
     "roles": [
-        {"code": "editor", "name": "Biên tập", "permissions": ["space:view", "folder:view", "file:view", "file:create", "file:update", "user:invite"]},
-        {"code": "reader", "name": "Người xem", "permissions": ["space:view", "folder:view", "file:view"]},
-        {"code": "file_editor", "name": "Sửa tệp", "permissions": ["file:view", "file:update"]},
+        {"code": "editor", "name": "Biên tập", "level": 3, "permissions": ["space:view", "folder:view", "file:view", "file:create", "file:update", "user:invite"]},
+        {"code": "reader", "name": "Người xem", "level": 1, "permissions": ["space:view", "folder:view", "file:view"]},
+        {"code": "file_editor", "name": "Sửa tệp", "level": 2, "permissions": ["file:view", "file:update"]},
     ],
 }
 V = "/api/v1/service/entities/visible"
@@ -34,6 +34,7 @@ def vis(client, key, uid):
 
 def test_visible_owner_thay_het_kem_quyen(client, owner, make_app):
     app, key, uid, _, root, folder, f1 = setup(client, owner, make_app)
+    client.put(f"/api/v1/apps/{app}/users/{uid}/role", headers=owner, json={"role_code": "operator"})  # tạo được ở gốc cần quyền space:create
     r = client.post(V, headers=key, json={"user_id": uid}).json()
     assert r["root_types"] == ["space"]  # folder phải nằm trong cha, chỉ space đặt được ở gốc
     items = {i["id"]: i for i in r["items"]}
@@ -50,7 +51,7 @@ def test_visible_theo_vai_tro_va_thua_ke(client, owner, make_app):
     _, sid, semail = app_user(client, app)
     path = f"/api/v1/service/entities/{root}/members"
     for e, role in ((remail, "reader"), (eemail, "editor")):
-        assert client.post(path, headers=key, json={"email": e, "role_code": role}).status_code == 201
+        assert client.post(path, headers=key, json={"email": e, "role_code": role, "by_user_id": uid}).status_code == 201
     # reader: xem hết, không sửa/xoá/tạo/mời
     v = vis(client, key, rid)
     assert set(v) == {root, folder, f1}
@@ -60,7 +61,7 @@ def test_visible_theo_vai_tro_va_thua_ke(client, owner, make_app):
     assert v[f1]["caps"] == {"update": True, "delete": False, "invite": True}
     assert v[folder]["caps"]["update"] is False and v[folder]["creatable"] == ["file"]
     # chỉ share đúng một tệp: không thấy cha, chỉ thấy tệp, chỉ sửa
-    assert client.post(f"/api/v1/service/entities/{f1}/members", headers=key, json={"email": semail, "role_code": "file_editor"}).status_code == 201
+    assert client.post(f"/api/v1/service/entities/{f1}/members", headers=key, json={"email": semail, "role_code": "file_editor", "by_user_id": uid}).status_code == 201
     v = vis(client, key, sid)
     assert list(v) == [f1] and v[f1]["caps"] == {"update": True, "delete": False, "invite": False}
 
@@ -68,8 +69,8 @@ def test_visible_theo_vai_tro_va_thua_ke(client, owner, make_app):
 def test_access_gom_truc_tiep_ke_thua_loi_moi(client, owner, make_app):
     app, key, uid, email, root, folder, f1 = setup(client, owner, make_app)
     _, _, aemail = app_user(client, app)
-    client.post(f"/api/v1/service/entities/{root}/members", headers=key, json={"email": aemail, "role_code": "reader"})
-    client.post(f"/api/v1/service/entities/{f1}/members", headers=key, json={"email": "chua-co@x.vn", "role_code": "reader"})
+    client.post(f"/api/v1/service/entities/{root}/members", headers=key, json={"email": aemail, "role_code": "reader", "by_user_id": uid})
+    client.post(f"/api/v1/service/entities/{f1}/members", headers=key, json={"email": "chua-co@x.vn", "role_code": "reader", "by_user_id": uid})
     rows = client.get(f"/api/v1/service/entities/{f1}/access", headers=key).json()
     by = {r["who"]: r for r in rows}
     assert by[email]["inherited"] and by[email]["is_owner"] and by[email]["source_name"] == "Gốc" and by[email]["role_code"] == "admin"
@@ -85,12 +86,12 @@ def test_doi_vai_tro(client, owner, make_app):
     app, key, uid, _, root, folder, f1 = setup(client, owner, make_app)
     _, aid, aemail = app_user(client, app)
     path = f"/api/v1/service/entities/{root}/members"
-    client.post(path, headers=key, json={"email": aemail, "role_code": "reader"})
+    client.post(path, headers=key, json={"email": aemail, "role_code": "reader", "by_user_id": uid})
     m = next(m for m in client.get(path, headers=key).json() if m["who"] == aemail)
-    assert client.patch(f"{path}/{m['id']}", headers=key, json={"role_code": "editor"}).status_code == 204
+    assert client.patch(f"{path}/{m['id']}", headers=key, json={"role_code": "editor", "by_user_id": uid}).status_code == 204
     assert vis(client, key, aid)[f1]["caps"]["update"] is True
-    assert client.patch(f"{path}/{m['id']}", headers=key, json={"role_code": "nope"}).status_code == 422
-    assert client.patch(f"{path}/{uid}", headers=key, json={"role_code": "reader"}).status_code == 404
+    assert client.patch(f"{path}/{m['id']}", headers=key, json={"role_code": "nope", "by_user_id": uid}).status_code == 422
+    assert client.patch(f"{path}/{uid}", headers=key, json={"role_code": "reader", "by_user_id": uid}).status_code == 404
 
 
 def test_chong_leo_quyen_khi_moi(client, owner, make_app):
@@ -99,11 +100,36 @@ def test_chong_leo_quyen_khi_moi(client, owner, make_app):
     _, rid, remail = app_user(client, app)
     _, _, target = app_user(client, app)
     path = f"/api/v1/service/entities/{root}/members"
-    client.post(path, headers=key, json={"email": eemail, "role_code": "editor"})
-    client.post(path, headers=key, json={"email": remail, "role_code": "reader"})
+    client.post(path, headers=key, json={"email": eemail, "role_code": "editor", "by_user_id": uid})
+    client.post(path, headers=key, json={"email": remail, "role_code": "reader", "by_user_id": uid})
     ask = lambda by, role: client.post(path, headers=key, json={"email": target, "role_code": role, "by_user_id": by})  # noqa: E731
     assert ask(rid, "reader").status_code == 403  # reader không có user:invite
     assert ask(eid, "reader").status_code == 201  # editor cấp vai trò thấp hơn: được
     r = ask(eid, "admin")  # admin có quyền xoá mà editor không có → leo quyền
     assert r.status_code == 403 and r.json()["detail"]["code"] == "ROLE_ESCALATION"
-    assert ask(uid, "admin").status_code == 201  # chủ cửa hàng cấp admin: được
+    assert ask(uid, "admin").status_code == 403  # admin (cấp 100) cũng không cấp được admin: ngang cấp
+
+
+def test_cap_bac_vai_tro(client, owner, make_app):
+    """Chỉ gán / đổi / gỡ được vai trò THẤP HƠN HẲN cấp của mình; kiểm cả vai trò mới lẫn vai trò hiện tại của người bị đổi."""
+    app, key, uid, _, root, folder, f1 = setup(client, owner, make_app)  # uid: admin cấp 100 trên root
+    _, eid, eemail = app_user(client, app)
+    _, rid, remail = app_user(client, app)
+    _, _, target = app_user(client, app)
+    path = f"/api/v1/service/entities/{root}/members"
+    add = lambda by, mail, role: client.post(path, headers=key, json={"email": mail, "role_code": role, "by_user_id": by})  # noqa: E731
+    assert client.post(path, headers=key, json={"email": eemail, "role_code": "editor"}).status_code == 422  # thiếu by_user_id
+    assert add(uid, eemail, "editor").status_code == 201 and add(uid, remail, "reader").status_code == 201
+    code = lambda r: r.json()["detail"]["code"]  # noqa: E731
+    assert code(add(eid, target, "editor")) == "ROLE_ESCALATION"  # editor gán editor: ngang cấp
+    assert add(eid, target, "reader").status_code == 201  # editor gán reader: thấp hơn
+    ids = {m["who"]: m["id"] for m in client.get(path, headers=key).json()}
+    patch = lambda by, mid, role: client.patch(f"{path}/{mid}", headers=key, json={"role_code": role, "by_user_id": by})  # noqa: E731
+    assert code(patch(eid, ids[remail], "editor")) == "ROLE_ESCALATION"  # nâng người khác lên ngang mình
+    assert patch(eid, ids[target], "reader").status_code == 204  # reader -> reader: cả hai thấp hơn editor
+    assert code(patch(eid, ids[eemail], "reader")) == "ROLE_ESCALATION"  # tự đổi vai trò của chính mình (cấp ngang): không
+    delete = lambda by, mid: client.delete(f"{path}/{mid}", headers=key, params={"by_user_id": by})  # noqa: E731
+    assert code(delete(eid, ids[eemail])) == "ROLE_ESCALATION"  # gỡ người ngang cấp
+    assert delete(eid, ids[remail]).status_code == 204  # gỡ người thấp hơn
+    assert delete(uid, ids[eemail]).status_code == 204  # admin gỡ editor
+

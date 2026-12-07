@@ -7,22 +7,21 @@ from fastapi import APIRouter, Depends
 
 from ...core.auth import require_app_key
 from ...core.db import Db
-from ...core.exceptions import Gone, NotFound
+from ...core.exceptions import Forbidden
 from ..access import explorer
 from ..access.schemas import AccessibleIn, AccessibleOut, AccessOut, BatchIn, BatchOut, CheckIn, CheckOut, VisibleIn, VisibleOut
 from ..entities import service as entities
 from ..entities.schemas import EntityOut, EntityPatch
+from ..invitations import service as invites
+from ..invitations.schemas import InviteIn, InviteOut
 from ..manifest import service as manifest
 from ..manifest.schemas import ManifestIn, ManifestOut
 from ..members import service as members
-from ..members.schemas import MemberAddedOut, MemberIn, MemberOut, MemberPatch
+from ..members.schemas import MemberAddedOut, MemberOut, ServiceMemberIn, ServiceMemberPatch
 from ..rbac import service as rbac
 from ..rbac.schemas import RoleOut, TypeOut
 from ..users import service as users
 from ..users.schemas import UserIn, UserOut, UserPatch
-from ..webhooks import service as webhooks
-from ..webhooks.schemas import EventOut, WebhookIn, WebhookOut
-from ..events.service import actor_service, list_events
 from . import service
 from .schemas import ServiceEntityIn, SessionActiveOut, SessionCheckIn, WhoamiOut
 
@@ -58,10 +57,10 @@ def session_check(body: SessionCheckIn, key: Key, db: Db):
 
 # --- danh mục: manifest + đọc loại / vai trò -------------------------------------------------------
 @router.put("/manifest", response_model=ManifestOut)
-def put_manifest(body: ManifestIn, key: Key, db: Db):
-    """App service nộp loại tài nguyên, quyền, vai trò của mình (idempotent)."""
-    out = manifest.apply(db, key["id"], body)
-    db.commit()
+def put_manifest(body: ManifestIn, key: Key, db: Db, dry_run: bool = False):
+    """App service nộp loại tài nguyên, quyền, vai trò của mình (idempotent). `?dry_run=true`: chỉ xem sẽ đổi gì, không ghi."""
+    out = manifest.apply(db, key["id"], body, dry_run)
+    db.rollback() if dry_run else db.commit()
     return out
 
 
@@ -96,14 +95,14 @@ def get_entity(entity_id: UUID, key: Key, db: Db):
 
 @router.patch("/entities/{entity_id}", response_model=EntityOut)
 def update_entity(entity_id: UUID, body: EntityPatch, key: Key, db: Db):
-    out = service.update_entity(db, key["id"], entity_id, body, actor_service(key["key_id"]))
+    out = service.update_entity(db, key["id"], entity_id, body)
     db.commit()
     return out
 
 
 @router.delete("/entities/{entity_id}", status_code=204)
 def delete_entity(entity_id: UUID, key: Key, db: Db):
-    service.delete_entity(db, key["id"], entity_id, actor_service(key["key_id"]))
+    service.delete_entity(db, key["id"], entity_id)
     db.commit()
 
 
@@ -113,8 +112,8 @@ def list_members(entity_id: UUID, key: Key, db: Db):
 
 
 @router.post("/entities/{entity_id}/members", status_code=201, response_model=MemberAddedOut)
-def add_member(entity_id: UUID, body: MemberIn, key: Key, db: Db):
-    out = members.add_member(db, key["id"], entity_id, body)
+def add_member(entity_id: UUID, body: ServiceMemberIn, key: Key, db: Db):
+    out = members.add_member(db, key["id"], entity_id, body, body.by_user_id)
     db.commit()
     return out
 
@@ -126,14 +125,14 @@ def list_access(entity_id: UUID, key: Key, db: Db):
 
 
 @router.patch("/entities/{entity_id}/members/{member_id}", status_code=204)
-def change_member_role(entity_id: UUID, member_id: UUID, body: MemberPatch, key: Key, db: Db):
-    members.change_role(db, key["id"], entity_id, member_id, body)
+def change_member_role(entity_id: UUID, member_id: UUID, body: ServiceMemberPatch, key: Key, db: Db):
+    members.change_role(db, key["id"], entity_id, member_id, body, body.by_user_id)
     db.commit()
 
 
 @router.delete("/entities/{entity_id}/members/{member_id}", status_code=204)
-def remove_member(entity_id: UUID, member_id: UUID, key: Key, db: Db):
-    members.remove_member(db, key["id"], entity_id, member_id)
+def remove_member(entity_id: UUID, member_id: UUID, by_user_id: UUID, key: Key, db: Db):
+    members.remove_member(db, key["id"], entity_id, member_id, by_user_id)
     db.commit()
 
 
@@ -147,56 +146,39 @@ def create_user(body: UserIn, key: Key, db: Db):
 
 @router.get("/users/{user_id}", response_model=UserOut)
 def get_user(user_id: UUID, key: Key, db: Db):
-    """Người đã xoá mềm vẫn trả 200 (status = deleted); đã xoá vĩnh viễn trả 410."""
-    try:
-        return users.get_user(db, key["id"], user_id)
-    except NotFound:
-        if users.tombstone(db, key["id"], user_id):
-            raise Gone("USER_PURGED", "Tài khoản đã bị xoá vĩnh viễn")
-        raise
+    return users.get_user(db, key["id"], user_id)
 
 
 @router.patch("/users/{user_id}", response_model=UserOut)
 def update_user(user_id: UUID, body: UserPatch, key: Key, db: Db):
-    out = users.update_user(db, None, key["id"], user_id, body.model_dump(exclude_none=True), actor_service(key["key_id"]))
+    if body.is_superuser is not None:
+        raise Forbidden("SUPERUSER_WEB_ONLY", "Chỉ đặt hoặc bỏ Super User được ở trang quản trị Web Core, không qua API của app")
+    out = users.update_user(db, None, key["id"], user_id, body.model_dump(exclude_none=True))
     db.commit()
     return out
 
 
 @router.delete("/users/{user_id}", status_code=204)
 def delete_user(user_id: UUID, key: Key, db: Db):
-    users.delete_user(db, None, key["id"], user_id, actor_service(key["key_id"]))
+    """Xoá cứng: app dịch vụ gọi khi chính nó xoá cứng người dùng. Xoá mềm thì app tự giữ ở phía mình, không gọi Core."""
+    users.delete_user(db, None, key["id"], user_id)
     db.commit()
 
 
-# --- webhook và luồng sự kiện ---------------------------------------------------------------------
-@router.get("/webhook", response_model=WebhookOut)
-def get_webhook(key: Key, db: Db):
-    return webhooks.get_config(db, key["id"])
+# --- lời mời đăng ký (app ở chế độ đăng ký theo lời mời) ------------------------------------------
+@router.get("/invitations", response_model=list[InviteOut])
+def list_invitations(key: Key, db: Db):
+    return invites.list_invites(db, key["id"])
 
 
-@router.put("/webhook", response_model=WebhookOut)
-def set_webhook(body: WebhookIn, key: Key, db: Db):
-    """Đăng ký địa chỉ nhận sự kiện. Lần đầu trả `secret` (chỉ một lần) để ký HMAC."""
-    out = webhooks.set_config(db, key["id"], body.url, body.events)
-    db.commit()
-    return out
-
-
-@router.post("/webhook/secret", response_model=WebhookOut)
-def rotate_webhook_secret(key: Key, db: Db):
-    out = webhooks.rotate_secret(db, key["id"])
+@router.post("/invitations", status_code=201, response_model=InviteOut)
+def create_invitation(body: InviteIn, key: Key, db: Db):
+    out = invites.create_invite(db, None, key["id"], body.email, body.role)
     db.commit()
     return out
 
 
-@router.delete("/webhook", status_code=204)
-def clear_webhook(key: Key, db: Db):
-    webhooks.clear_config(db, key["id"])
+@router.delete("/invitations/{invite_id}", status_code=204)
+def delete_invitation(invite_id: UUID, key: Key, db: Db):
+    invites.delete_invite(db, None, key["id"], invite_id)
     db.commit()
-
-
-@router.get("/events", response_model=list[EventOut])
-def events(key: Key, db: Db, after: str | None = None, limit: int = 100, type: str | None = None):
-    """Sự kiện của app theo thứ tự tăng dần, để bắt kịp khi lỡ webhook: truyền `after` = id sự kiện xử lý cuối."""
-    return list_events(db, key["id"], key["code"], after, limit, type)

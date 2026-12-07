@@ -16,13 +16,12 @@ from .domains.apps.bootstrap import ensure_core
 from .domains.auth import router as auth
 from .domains.entities import router as entities
 from .domains.events import router as events
+from .domains.events import worker
 from .domains.manifest import router as manifest
 from .domains.my import router as my
 from .domains.rbac import router as rbac
 from .domains.service_api import router as service_api
 from .domains.users import router as users
-from .domains.webhooks import router as webhooks
-from .domains.webhooks import worker
 
 
 @asynccontextmanager
@@ -42,8 +41,9 @@ app = FastAPI(title="Maox Auth API", version="0.1.0", lifespan=lifespan)
 app.add_middleware(CORSMiddleware, allow_origins=settings.cors_origins, allow_credentials=True,
                    allow_methods=["*"], allow_headers=["*"])
 exceptions.install(app)
-for r in (auth, apps, users, webhooks, rbac, entities, events, manifest, service_api, my):
+for r in (auth, apps, users, rbac, entities, events, manifest, service_api, my):
     app.include_router(r.router)
+app.include_router(apps.overview_router)
 
 
 @app.get("/.well-known/jwks.json", response_model=JwksOut)

@@ -1,0 +1,2 @@
+# Dự án viết dòng dài (SQL, bảng dữ liệu); giữ import trên một dòng thay vì xuống dòng theo mặc định 88.
+line-length = 160

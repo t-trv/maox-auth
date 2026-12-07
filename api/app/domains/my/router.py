@@ -95,7 +95,7 @@ def list_access(entity_id: UUID, me: Me, db: Db):
 @router.post("/entities/{entity_id}/members", status_code=201, response_model=MemberAddedOut)
 def add_member(entity_id: UUID, body: MemberIn, me: Me, db: Db):
     _invite(db, me, entity_id)
-    out = members.add_member(db, me["app_id"], entity_id, body.model_copy(update={"by_user_id": UUID(me["sub"])}))
+    out = members.add_member(db, me["app_id"], entity_id, body, UUID(me["sub"]))
     db.commit()
     return out
 
@@ -103,12 +103,12 @@ def add_member(entity_id: UUID, body: MemberIn, me: Me, db: Db):
 @router.patch("/entities/{entity_id}/members/{member_id}", status_code=204)
 def change_member_role(entity_id: UUID, member_id: UUID, body: MemberPatch, me: Me, db: Db):
     _invite(db, me, entity_id)
-    members.change_role(db, me["app_id"], entity_id, member_id, body.model_copy(update={"by_user_id": UUID(me["sub"])}))
+    members.change_role(db, me["app_id"], entity_id, member_id, body, UUID(me["sub"]))
     db.commit()
 
 
 @router.delete("/entities/{entity_id}/members/{member_id}", status_code=204)
 def remove_member(entity_id: UUID, member_id: UUID, me: Me, db: Db):
     _invite(db, me, entity_id)
-    members.remove_member(db, me["app_id"], entity_id, member_id)
+    members.remove_member(db, me["app_id"], entity_id, member_id, UUID(me["sub"]))
     db.commit()

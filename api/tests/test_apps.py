@@ -40,6 +40,7 @@ def test_share_app_manager_role_via_core(client, owner, make_app):
     mgr = login(client, email)
     assert client.get(f"/api/v1/apps/{code}", headers=mgr).status_code == 404
     import psycopg
+
     from app.core.config import settings
     with psycopg.connect(settings.database_url) as c:
         c.execute("""INSERT INTO role_assignments (app_id, user_id, role_id, entity_id)
@@ -88,9 +89,47 @@ def test_pause_and_delete_app(client, owner, make_app):
     email, _ = signup(client, code)
     client.patch(f"/api/v1/apps/{code}", headers=owner, json={"status": "paused"})
     assert client.post("/api/v1/auth/login", json={"app_code": code, "login": email, "password": "password123"}).status_code == 403
-    assert client.delete(f"/api/v1/apps/{code}", headers=owner).status_code == 204
+    assert client.delete(f"/api/v1/apps/{code}", headers=owner).status_code == 400  # thiếu xác nhận
+    assert client.delete(f"/api/v1/apps/{code}?confirm=sai", headers=owner).status_code == 400
+    assert client.delete(f"/api/v1/apps/{code}?confirm={code}", headers=owner).status_code == 204
     assert client.post("/api/v1/auth/login", json={"app_code": code, "login": email, "password": "password123"}).status_code == 401
     assert code not in {a["code"] for a in client.get("/api/v1/apps", headers=owner).json()}
+    # xoá cứng: mã app dùng lại được, app mới không còn người dùng cũ
+    r = client.post("/api/v1/apps", headers=owner, json={"code": code, "name": code})
+    assert r.status_code == 201 and r.json()["users"] == 0
+
+
+def test_public_info(client, owner, make_app):
+    code = make_app()
+    client.patch(f"/api/v1/apps/{code}", headers=owner, json={"signup_mode": "invite"})
+    r = client.get(f"/api/v1/apps/{code}/public")  # không cần đăng nhập
+    assert r.status_code == 200 and r.json() == {"code": code, "name": code, "status": "active", "signup_mode": "invite"}
+    assert client.get("/api/v1/apps/khong_co/public").status_code == 404
+    assert client.get("/api/v1/apps/maox_core/public").status_code == 404
+
+
+def test_share_app_managers(client, owner, make_app):
+    """Chủ app mời tài khoản Core khác làm app_manager: họ cấu hình được nhưng không xoá app, không chia sẻ tiếp."""
+    code = make_app()
+    base = f"/api/v1/apps/{code}"
+    assert client.get(base, headers=owner).json()["can_delete"] is True
+    email, _ = signup(client, org="Khac")
+    mgr = login(client, email)
+    assert client.post(f"{base}/managers", headers=owner, json={"email": "chua_co@x.vn"}).status_code == 404
+    added = client.post(f"{base}/managers", headers=owner, json={"email": email})
+    assert added.status_code == 201 and added.json()["role"] == "app_manager" and added.json()["removable"] is True
+    assert client.post(f"{base}/managers", headers=owner, json={"email": email}).status_code == 409
+    roles = {m["role"]: m["removable"] for m in client.get(f"{base}/managers", headers=owner).json()}
+    assert roles == {"tenant_owner": False, "app_manager": True}
+
+    me = client.get(base, headers=mgr).json()
+    assert me["can_share"] is False and me["can_delete"] is False
+    assert client.patch(base, headers=mgr, json={"name": "doi_ten"}).status_code == 200
+    assert client.delete(f"{base}?confirm={code}", headers=mgr).status_code == 404
+    assert client.get(f"{base}/managers", headers=mgr).status_code == 404
+
+    assert client.delete(f"{base}/managers/{added.json()['id']}", headers=owner).status_code == 204
+    assert client.get(base, headers=mgr).status_code == 404
 
 
 def test_lock_user_kills_sessions_and_audit(client, owner, make_app):
@@ -122,3 +161,23 @@ def test_permission_description(client, owner, make_app):
     perms = {p["code"]: p for p in client.get(base, headers=owner).json()}
     assert perms["space:export"]["description"] == "Xuất dữ liệu ra file"
     assert perms["space:view"]["description"] is None  # quyền có sẵn chưa có mô tả
+
+
+def test_overview_counts_only_my_apps(client, owner, make_app):
+    """Tổng quan Web Core: gộp số liệu các app mình xem được; người ngoài không thấy app của mình."""
+    code = make_app()
+    email, out = signup(client, code)
+    user_h = login(client, email, code)
+    client.patch(f"/api/v1/apps/{code}/users/{out['user_id']}", headers=owner, json={"status": "locked"})
+    r = client.get("/api/v1/overview", headers=owner)
+    assert r.status_code == 200
+    o = r.json()
+    mine = next(a for a in o["by_app"] if a["code"] == code)
+    assert mine == {"code": code, "name": code, "status": "active", "users": 1, "locked": 1, "new_users": 1, "active_users": 1, "entities": mine["entities"]}
+    assert o["apps"] == len(o["by_app"]) and o["users"] == sum(a["users"] for a in o["by_app"])
+    assert len(o["daily"]) == 30 and o["daily"][-1]["signups"] >= 1 and o["daily"][-1]["logins"] >= 1
+    assert len(client.get("/api/v1/overview?days=7", headers=owner).json()["daily"]) == 7
+    assert client.get("/api/v1/overview?days=1000", headers=owner).status_code == 422
+    other = other_owner(client)
+    assert code not in {a["code"] for a in client.get("/api/v1/overview", headers=other).json()["by_app"]}
+    assert client.get("/api/v1/overview", headers=user_h).status_code in (401, 403)  # người dùng app khách không vào được (đã khoá thì phiên cũng hết)

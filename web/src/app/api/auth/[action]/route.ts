@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import { CORE_APP_CODE } from '@/config'
 import { upstream } from '@/lib/server'
 
-const ACTIONS = ['verify-email', 'resend-otp', 'forgot-password', 'reset-password']
+const ACTIONS = ['verify-email', 'resend-otp', 'forgot-password', 'check-reset-code', 'reset-password']
 
 /** Xác minh email và quên mật khẩu của tài khoản Core (app_code do server đặt, client không chọn được). */
 export async function POST(req: Request, { params }: { params: Promise<{ action: string }> }) {

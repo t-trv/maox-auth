@@ -1,25 +1,39 @@
 'use client'
 
-import { KeyRound, Plus, Webhook } from 'lucide-react'
+import { KeyRound, Plus, UserCog, UserPlus } from 'lucide-react'
 import { useRouter } from 'next/navigation'
 import { useState } from 'react'
 import { AddButton, Avatar, Button, Card, Drawer, Empty, ErrorText, Field, Input, List, ListRow, Pill, RowActions, Switch, queryGate } from '@/components/ui'
 import { HOME_PATH } from '@/config'
 import { errorMessage, formatDateTime, parseForm } from '@/lib'
-import { useApiKeys, useClearWebhook, useCreateKey, useDeleteApp, useRevokeKey, useRotateWebhookSecret, useSetAppStatus, useSetWebhook, useWebhook } from '../hooks/use-apps'
-import { apiKeySchema, webhookSchema } from '../schemas'
+import { useAddManager, useApiKeys, useCreateKey, useDeleteApp, useManagers, useRemoveManager, useRevokeKey, useSetAppStatus } from '../hooks/use-apps'
+import { apiKeySchema, managerSchema } from '../schemas'
 import type { AppDetail } from '../types'
 
-function AppSettings({ code, app }: { code: string; app: AppDetail }) {
+/** Xoá cứng app: bắt gõ lại mã app để không xoá nhầm. */
+function DeleteAppDrawer({ code, onClose }: { code: string; onClose: () => void }) {
   const router = useRouter()
-  const setStatus = useSetAppStatus(code)
   const remove = useDeleteApp(code)
-  const error = errorMessage(setStatus.error ?? remove.error)
-  const onDelete = async () => {
-    if (!confirm(`Xoá ứng dụng "${app.name}"? Người dùng của ứng dụng sẽ không đăng nhập được nữa.`)) return
-    await remove.mutateAsync()
+  const [typed, setTyped] = useState('')
+  const submit = async () => {
+    if (typed.trim() !== code) throw new Error(`Mã chưa khớp. Gõ đúng “${code}” để xác nhận.`)
+    await remove.mutateAsync(typed.trim())
     router.push(HOME_PATH)
   }
+  return (
+    <Drawer title="Xoá ứng dụng" submitLabel="Xoá vĩnh viễn" onClose={onClose} onSubmit={submit}>
+      <p className="hint">Xoá hẳn ứng dụng và <b>toàn bộ</b> dữ liệu: người dùng, tài nguyên, quyền, API key, nhật ký. Không khôi phục được. Muốn ngừng tạm thời thì tắt “Cho phép đăng nhập”.</p>
+      <Field label={`Gõ mã ứng dụng “${code}” để xác nhận`}>
+        <Input value={typed} onChange={(e) => setTyped(e.target.value)} autoComplete="off" spellCheck={false} required />
+      </Field>
+    </Drawer>
+  )
+}
+
+function AppSettings({ code, app }: { code: string; app: AppDetail }) {
+  const setStatus = useSetAppStatus(code)
+  const [deleting, setDeleting] = useState(false)
+  const error = errorMessage(setStatus.error)
   return (
     <Card>
       <div className="setting">
@@ -30,12 +44,55 @@ function AppSettings({ code, app }: { code: string; app: AppDetail }) {
         <div><b>Cho phép đăng nhập</b><p>Tắt để tạm dừng ứng dụng, người dùng sẽ không đăng nhập được.</p></div>
         <Switch checked={app.status === 'active'} disabled={setStatus.isPending} onChange={(e) => setStatus.mutate(e.target.checked ? 'active' : 'paused')} aria-label="Cho phép đăng nhập" />
       </div>
-      <div className="setting">
-        <div><b>Xoá ứng dụng</b><p>Ẩn ứng dụng khỏi danh sách; người dùng không đăng nhập được nữa (xoá mềm).</p></div>
-        <Button variant="danger" onClick={() => void onDelete().catch(() => undefined)}>Xoá</Button>
-      </div>
+      {app.can_delete && (
+        <div className="setting">
+          <div><b>Xoá ứng dụng</b><p>Xoá hẳn ứng dụng và toàn bộ dữ liệu; mã ứng dụng được dùng lại. Không khôi phục được.</p></div>
+          <Button variant="danger" onClick={() => setDeleting(true)}>Xoá</Button>
+        </div>
+      )}
       <ErrorText error={error} />
+      {deleting && <DeleteAppDrawer code={code} onClose={() => setDeleting(false)} />}
     </Card>
+  )
+}
+
+const ROLE_LABEL: Record<string, string> = { tenant_owner: 'Chủ ứng dụng', app_manager: 'Người quản lý' }
+
+/** Tài khoản Core cùng quản lý app: chủ (không gỡ được) và người quản lý (mời bằng email, gỡ được). */
+function Managers({ code }: { code: string }) {
+  const managers = useManagers(code)
+  const add = useAddManager(code)
+  const remove = useRemoveManager(code)
+  const [open, setOpen] = useState(false)
+  const [email, setEmail] = useState('')
+  const wait = queryGate(managers)
+  const submit = async () => {
+    await add.mutateAsync(parseForm(managerSchema, { email }))
+    setEmail('')
+  }
+  return (
+    <>
+      <div className="section-head">
+        <h2>Người quản lý</h2>
+        <AddButton label="Thêm người quản lý" Glyph={UserPlus} onClick={() => setOpen(true)} />
+      </div>
+      {wait ?? (!managers.data || managers.data.length === 0 ? <Empty>Chưa có ai.</Empty> : (
+        <List>
+          {managers.data.map((m) => (
+            <ListRow key={m.id} leading={<Avatar icon={UserCog} />} title={m.name} sub={m.email}
+              meta={<Pill tone={m.role === 'tenant_owner' ? 'green' : undefined}>{ROLE_LABEL[m.role] ?? m.role}</Pill>}
+              actions={<RowActions title={m.name} actions={[{ label: 'Gỡ quyền quản lý', danger: true, hidden: !m.removable,
+                confirm: `Gỡ quyền quản lý app của ${m.name} (${m.email})?`, run: () => remove.mutateAsync(m.id) }]} />} />
+          ))}
+        </List>
+      ))}
+      {open && (
+        <Drawer title="Thêm người quản lý" submitLabel="Thêm" onClose={() => setOpen(false)} onSubmit={submit}>
+          <p className="hint">Người quản lý xem và cấu hình được ứng dụng (người dùng, tài nguyên, quyền, API key) nhưng không xoá được ứng dụng và không thêm người quản lý khác. Người đó phải có tài khoản Web Core trước.</p>
+          <Field label="Email tài khoản Web Core"><Input type="email" value={email} onChange={(e) => setEmail(e.target.value)} autoComplete="email" required /></Field>
+        </Drawer>
+      )}
+    </>
   )
 }
 
@@ -77,53 +134,12 @@ function ApiKeys({ code }: { code: string }) {
   )
 }
 
-function WebhookSection({ code }: { code: string }) {
-  const hook = useWebhook(code)
-  const save = useSetWebhook(code)
-  const rotate = useRotateWebhookSecret(code)
-  const clear = useClearWebhook(code)
-  const [open, setOpen] = useState(false)
-  const [url, setUrl] = useState('')
-  const [fresh, setFresh] = useState('')
-  const wait = queryGate(hook)
-  const w = hook.data
-  const submit = async () => {
-    const out = await save.mutateAsync(parseForm(webhookSchema, { url }))
-    if (out.secret) setFresh(out.secret)
-  }
-  return (
-    <>
-      <div className="section-head">
-        <h2>Webhook</h2>
-        <AddButton label={w?.url ? 'Đổi địa chỉ' : 'Đăng ký'} Glyph={Webhook} onClick={() => { setUrl(w?.url ?? ''); setOpen(true) }} />
-      </div>
-      {fresh && <p className="secret" role="status">Secret chỉ hiện một lần, hãy lưu ngay: {fresh}</p>}
-      {wait ?? (!w?.url ? <Empty>Chưa đăng ký webhook. Ứng dụng sẽ không nhận được sự kiện xoá, khôi phục.</Empty> : (
-        <List>
-          <ListRow leading={<Avatar icon={Webhook} />} title={w.url}
-            sub={`${w.events ? w.events.join(', ') : 'Mọi loại sự kiện'} · chờ gửi: ${w.pending}`}
-            meta={w.failed > 0 && <Pill tone="red">{w.failed} lỗi</Pill>}
-            actions={<RowActions title="Webhook" actions={[
-              { label: 'Tạo lại secret', confirm: 'Tạo secret mới? Secret cũ ngừng dùng được ngay, hãy cập nhật cho ứng dụng.', run: async () => { setFresh((await rotate.mutateAsync()).secret ?? '') } },
-              { label: 'Gỡ webhook', danger: true, confirm: 'Gỡ webhook? Các sự kiện đang chờ gửi sẽ bị huỷ.', run: () => clear.mutateAsync() },
-            ]} />} />
-        </List>
-      ))}
-      {open && (
-        <Drawer title="Địa chỉ nhận sự kiện" onClose={() => setOpen(false)} onSubmit={submit}>
-          <Field label="URL (Core gọi POST tới đây)"><Input value={url} onChange={(e) => setUrl(e.target.value)} inputMode="url" placeholder="http://maox_clb_api:8011/api/v1/webhooks/maox" required /></Field>
-        </Drawer>
-      )}
-    </>
-  )
-}
-
 export function IntegrationTab({ code, app }: { code: string; app: AppDetail }) {
   return (
     <>
       <AppSettings code={code} app={app} />
       <ApiKeys code={code} />
-      <WebhookSection code={code} />
+      {app.can_share && <Managers code={code} />}
     </>
   )
 }

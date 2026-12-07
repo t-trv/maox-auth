@@ -7,8 +7,7 @@ from fastapi import APIRouter
 from ...core.db import Db
 from ..apps.deps import Actor, ConfigApp, ViewApp
 from . import service
-from .schemas import (PermIn, PermOut, PolicyIn, PolicyOut, PolicyPatch, RoleIn, RoleOut, RolePermsIn, TypeIn, TypeOut,
-                      TypePatch)
+from .schemas import PermIn, PermOut, PolicyIn, PolicyOut, PolicyPatch, RoleIn, RoleOut, RolePermsIn, TypeIn, TypeOut, TypePatch
 
 router = APIRouter(prefix="/api/v1/apps/{code}")
 

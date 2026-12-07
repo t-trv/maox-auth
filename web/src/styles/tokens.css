@@ -22,6 +22,13 @@
   --amber: #92400e;  --amber-bg: #fbeccb;
   --red: #c0262d;    --red-bg: #fbe3e3;
 
+  /* đồ thị: một màu cho cột/thanh (một chuỗi số liệu), đã kiểm bằng dataviz validate_palette (độ sáng, độ đậm, tương phản ≥ 3:1 trên nền trắng) */
+  --chart: #2f6ea8;
+  --chart-h: 160px;        /* chiều cao vùng vẽ đồ thị cột */
+  --chart-col-max: 24px;   /* cột không dày quá 24px */
+  --chart-gap: 2px;        /* khe nền giữa hai cột liền nhau */
+  --chart-label-w: 144px;  /* cột tên ở đồ thị thanh ngang */
+
   /* lớp phủ */
   --scrim: rgba(23, 24, 26, 0.4);
 
@@ -90,6 +97,7 @@
   --dur-spin: 0.8s;        /* spinner */
 
   /* lớp xếp chồng */
+  --z-header: 10;          /* đầu trang dính, nằm trên nội dung cuộn */
   --z-sidebar: 20;
   --z-tabbar: 30;
   --z-dropdown: 46;

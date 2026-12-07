@@ -30,7 +30,7 @@ MAILS: list[tuple[str, str, str]] = []  # (to, subject, text) các mail đã "g�
 @pytest.fixture(autouse=True)
 def fake_mail(monkeypatch):
     MAILS.clear()
-    monkeypatch.setattr("app.core.mail.send", lambda to, subject, text: MAILS.append((to, subject, text)))
+    monkeypatch.setattr("app.core.mail.send", lambda to, subject, text, html=None: MAILS.append((to, subject, text)))
 
 
 def last_code(email) -> str:
@@ -90,6 +90,13 @@ def app_user(client, app_code):
     email, out = signup(client, app_code)
     h = login(client, email, app_code)
     return h, out["user_id"], email
+
+
+def app_user_operator(client, owner, app_code):
+    """Như `app_user`, rồi cấp vai trò `operator` toàn app cho người đó (người đăng ký mới không có vai trò nào, nên chưa tạo được tài nguyên gốc)."""
+    h, uid, email = app_user(client, app_code)
+    assert client.put(f"/api/v1/apps/{app_code}/users/{uid}/role", headers=owner, json={"role_code": "operator"}).status_code == 204
+    return h, uid, email
 
 
 def svc(client, owner, app_code):

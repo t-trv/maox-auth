@@ -32,7 +32,8 @@ export const permissionSchema = z.object({
 export const roleSchema = z.object({
   code: code('Mã vai trò'),
   name: z.string().trim().min(1, 'Nhập tên vai trò'),
-})
+  level: z.string().trim().regex(/^\d{1,4}$/, 'Cấp bậc là số nguyên từ 0 đến 1000').refine((s) => Number(s) <= 1000, 'Cấp bậc tối đa 1000'),
+}).transform((v) => ({ ...v, level: Number(v.level) }))
 
 /** Form "Thêm chính sách": giờ và IP gộp thành điều kiện `all`. */
 export const policySchema = z.object({

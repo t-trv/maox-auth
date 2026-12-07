@@ -2,35 +2,77 @@
 thì bỏ qua cả manifest. Chỉ đụng các mục source='manifest'; mục có sẵn / tạo tay trùng mã thì bỏ qua (ghi vào `skipped`).
 Không commit: router commit."""
 
+import hashlib
+import json
+import logging
+
 from psycopg import Connection
 from psycopg.types.json import Jsonb
 
-from ...core.exceptions import Invalid
+from ...core.exceptions import Invalid, NotFound
 from ..events.service import audit
 from ..rbac import catalog
 from .schemas import ManifestIn
 
-
 KEYS = ("created", "updated", "archived", "removed", "kept", "skipped")
+log = logging.getLogger("maox.manifest")
 
 
-def apply(db: Connection, app_id, body: ManifestIn) -> dict:
-    current = db.execute("SELECT manifest_version FROM apps WHERE id = %s FOR UPDATE", (app_id,)).fetchone()["manifest_version"]
-    if current is not None and body.version <= current:
-        return {**{k: [] for k in KEYS}, "applied": False, "version": current}
+def content_hash(body: ManifestIn) -> str:
+    """Mã băm nội dung manifest, không tính `version`: hai bản chỉ khác version thì cùng mã."""
+    data = body.model_dump(mode="json")
+    data.pop("version")
+    return hashlib.sha256(json.dumps(data, sort_keys=True, ensure_ascii=False).encode()).hexdigest()
+
+
+def apply(db: Connection, app_id, body: ManifestIn, dry_run: bool = False) -> dict:
+    """`dry_run`: chạy thử, bỏ qua kiểm version, chỉ trả kết quả sẽ xảy ra; nơi gọi PHẢI rollback, không ghi gì."""
+    cur = db.execute("SELECT manifest_version, manifest_hash FROM apps WHERE id = %s FOR UPDATE", (app_id,)).fetchone()
+    current, digest = cur["manifest_version"], content_hash(body)
+    stale = current is not None and body.version <= current
+    if stale and not dry_run:
+        changed = cur["manifest_hash"] not in (None, digest)  # cùng version nhưng nội dung khác = quên tăng version
+        if changed:
+            log.warning("manifest bị bỏ qua: app=%s gửi version %s, đang áp dụng %s, nhưng nội dung đã khác. Hãy tăng version.",
+                        app_id, body.version, current)
+            audit(db, app_id, None, "manifest.skip", "app", app_id, after={"version": body.version, "current": current, "content_changed": True})
+        return {**{k: [] for k in KEYS}, "applied": False, "version": current, "dry_run": False,
+                "reason": "VERSION_NOT_HIGHER", "content_changed": changed}
     out: dict[str, list[str]] = {k: [] for k in KEYS}
     _types(db, app_id, body, out)
     _perms(db, app_id, body, out)
     _roles(db, app_id, body, out)
-    db.execute("UPDATE apps SET manifest_version = %s, manifest_body = %s, manifest_result = %s, manifest_at = now() WHERE id = %s",
-               (body.version, Jsonb(body.model_dump(mode="json")), Jsonb(out), app_id))
+    if dry_run:
+        return {**out, "applied": False, "version": current, "dry_run": True, "reason": "VERSION_NOT_HIGHER" if stale else None,
+                "content_changed": cur["manifest_hash"] not in (None, digest)}
+    dump = Jsonb(body.model_dump(mode="json"))
+    db.execute("""UPDATE apps SET manifest_version = %s, manifest_body = %s, manifest_result = %s, manifest_at = now(),
+                  manifest_hash = %s WHERE id = %s""", (body.version, dump, Jsonb(out), digest, app_id))
+    db.execute("INSERT INTO manifest_history (app_id, version, body, result, hash) VALUES (%s, %s, %s, %s, %s)",
+               (app_id, body.version, dump, Jsonb(out), digest))
     audit(db, app_id, None, "manifest.apply", "app", app_id, after={"version": body.version, **{k: len(v) for k, v in out.items()}})
-    return {**out, "applied": True, "version": body.version}
+    return {**out, "applied": True, "version": body.version, "dry_run": False, "reason": None, "content_changed": True}
+
+
+def history(db: Connection, app_id) -> list[dict]:
+    """Các bản đã áp dụng, mới nhất trước (không kèm nội dung)."""
+    return db.execute("SELECT version, applied_at, result FROM manifest_history WHERE app_id = %s ORDER BY version DESC", (app_id,)).fetchall()
+
+
+def history_one(db: Connection, app_id, version: int) -> dict:
+    row = db.execute("SELECT version, applied_at, body, result FROM manifest_history WHERE app_id = %s AND version = %s", (app_id, version)).fetchone()
+    if not row:
+        raise NotFound("MANIFEST_VERSION_NOT_FOUND", "Không có bản manifest này trong lịch sử")
+    return row
 
 
 def state(db: Connection, app_id) -> dict:
     r = db.execute("SELECT manifest_version, manifest_at, manifest_body, manifest_result FROM apps WHERE id = %s", (app_id,)).fetchone()
-    return {"version": r["manifest_version"], "applied_at": r["manifest_at"], "body": r["manifest_body"], "result": r["manifest_result"]}
+    body = r["manifest_body"]
+    if body:  # bản nộp trước khi có `level`: lấy cấp hiện tại trong bảng vai trò
+        levels = {x["code"]: x["level"] for x in db.execute("SELECT code, level FROM roles WHERE app_id = %s", (app_id,)).fetchall()}
+        body = {**body, "roles": [{**x, "level": x.get("level", levels.get(x["code"], 0))} for x in body.get("roles", [])]}
+    return {"version": r["manifest_version"], "applied_at": r["manifest_at"], "body": body, "result": r["manifest_result"]}
 
 
 def _types(db: Connection, app_id, body: ManifestIn, out: dict) -> None:
@@ -86,14 +128,14 @@ def _roles(db: Connection, app_id, body: ManifestIn, out: dict) -> None:
             raise Invalid("MANIFEST_PERMISSION_UNKNOWN", f"Vai trò '{r.code}' dùng quyền không tồn tại: {', '.join(bad)}")
         row = have.get(r.code)
         if not row:
-            rid = catalog.add_role(db, app_id, "manifest", r.code, r.name, r.description)["id"]
+            rid = catalog.add_role(db, app_id, "manifest", r.code, r.name, r.description, r.level)["id"]
             out["created"].append(f"role:{r.code}")
         elif row["source"] != "manifest":
             out["skipped"].append(f"role:{r.code}")
             continue
         else:
             rid = row["id"]
-            db.execute("UPDATE roles SET name = %s, description = %s WHERE id = %s", (r.name, r.description, rid))
+            db.execute("UPDATE roles SET name = %s, description = %s, level = %s WHERE id = %s", (r.name, r.description, r.level, rid))
             out["updated"].append(f"role:{r.code}")
         catalog.set_role_perms(db, app_id, rid, r.permissions)
     mine = {r.code for r in body.roles}

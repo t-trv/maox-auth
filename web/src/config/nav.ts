@@ -1,29 +1,40 @@
-import { LayoutGrid, Menu } from 'lucide-react'
+import { CircleUser, LayoutDashboard } from 'lucide-react'
 import type { NavItem } from '@/types'
 
 export const HOME_PATH = '/apps'
+/** Trang tài khoản của người đang đăng nhập (hồ sơ, đổi mật khẩu, đăng xuất). */
+export const ME_PATH = '/me'
 export const NEW_APP_HREF = '/apps?new=1'
 
-export const isNavActive = (path: string, to: string): boolean => path === to || path.startsWith(`${to}/`)
+/** `exact`: chỉ sáng khi đúng trang đó (sidebar có riêng danh sách app nên Tổng quan không sáng khi đang ở trong một app). */
+export const isNavActive = (path: string, to: string, exact = false): boolean => path === to || (!exact && path.startsWith(`${to}/`))
 
+/** Sidebar (desktop): tài khoản nằm ở chân sidebar, bấm vào là mở trang tài khoản. */
 export const NAV: NavItem[] = [
-  { to: '/apps', label: 'Ứng dụng', icon: LayoutGrid },
-  { to: '/profile', label: 'Thêm', icon: Menu },
+  { to: HOME_PATH, label: 'Tổng quan', icon: LayoutDashboard },
 ]
+
+/** Thanh dưới (mobile): không có chân sidebar nên thêm mục Tài khoản. */
+export const MOBILE_NAV: NavItem[] = [...NAV, { to: ME_PATH, label: 'Tài khoản', icon: CircleUser }]
 
 /** Các tab trong trang chi tiết một app: [đường dẫn, nhãn] */
 export const APP_TABS = [
   ['overview', 'Tổng quan'],
   ['users', 'Người dùng'],
-  ['tree', 'Cây tài nguyên'],
-  ['types', 'Tài nguyên'],
+  ['resources', 'Tài nguyên'],
+  ['types', 'Loại tài nguyên'],
+  ['access', 'Phân quyền'],
   ['roles', 'Vai trò'],
-  ['permissions', 'Quyền'],
   ['policies', 'Chính sách'],
-  ['audit', 'Nhật ký'],
-  ['integration', 'Tích hợp'],
+  ['system', 'Hệ thống'],
   ['manifest', 'Manifest'],
+  ['audit', 'Nhật ký'],
 ] as const
 
 export type AppTab = (typeof APP_TABS)[number][0]
 export const isAppTab = (s: string): s is AppTab => APP_TABS.some(([path]) => path === s)
+
+/** Địa chỉ cũ (một tab một mục) -> tab mới, để link đã lưu vẫn dùng được. */
+export const LEGACY_TABS: Record<string, AppTab> = {
+  signup: 'users', tree: 'resources', permissions: 'access', integration: 'system',
+}

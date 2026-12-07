@@ -23,6 +23,16 @@ def _config_app(code: str, claims: Core, db: Db) -> dict:
     return get_app(db, claims["sub"], code, "app:configure")
 
 
+def _share_app(code: str, claims: Core, db: Db) -> dict:
+    return get_app(db, claims["sub"], code, "app:share")
+
+
+def _delete_app(code: str, claims: Core, db: Db) -> dict:
+    return get_app(db, claims["sub"], code, "app:delete")
+
+
 Actor = Annotated[str, Depends(_actor)]
 ViewApp = Annotated[dict, Depends(_view_app)]
 ConfigApp = Annotated[dict, Depends(_config_app)]
+ShareApp = Annotated[dict, Depends(_share_app)]
+DeleteApp = Annotated[dict, Depends(_delete_app)]

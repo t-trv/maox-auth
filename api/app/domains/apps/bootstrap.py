@@ -15,8 +15,8 @@ def _grant(c: Connection, app_id, role: str, pattern: str) -> None:
 
 def bootstrap_app(c: Connection, app_id) -> None:
     """Loại space + user, quyền space:view/create/update/delete + user:invite, vai trò admin (mọi quyền) / operator / viewer."""
-    for code, name in (("admin", "Quản trị viên"), ("operator", "Vận hành"), ("viewer", "Người xem")):
-        catalog.add_role(c, app_id, "builtin", code, name)
+    for code, name, level in (("admin", "Quản trị viên", 100), ("operator", "Vận hành", 50), ("viewer", "Người xem", 0)):
+        catalog.add_role(c, app_id, "builtin", code, name, level=level)
     catalog.add_type(c, app_id, "builtin", "space", "Space", container=True, schema=[{"key": "address", "label": "Địa chỉ", "type": "text"}])
     catalog.add_type(c, app_id, "builtin", "user", "Người dùng")
     for action, name in (("view", "Xem"), ("create", "Tạo"), ("update", "Sửa"), ("delete", "Xoá")):
@@ -35,9 +35,10 @@ def ensure_core(c: Connection) -> None:
     catalog.add_type(c, core, "builtin", "tenant", "Tổ chức", container=True)
     catalog.add_type(c, core, "builtin", "app", "Ứng dụng", parents=["tenant"])
     for perm, name in (("tenant:manage", "Quản lý tổ chức"), ("app:create", "Tạo app"), ("app:view", "Xem app"),
-                       ("app:configure", "Cấu hình tài nguyên, quyền, vai trò"), ("app:share", "Chia sẻ quyền quản lý app")):
+                       ("app:configure", "Cấu hình tài nguyên, quyền, vai trò"), ("app:share", "Chia sẻ quyền quản lý app"),
+                       ("app:delete", "Xoá app")):
         catalog.add_perm(c, core, "builtin", perm, name)
-    for code, name in (("tenant_owner", "Chủ tổ chức"), ("app_manager", "Quản lý app")):
-        catalog.add_role(c, core, "builtin", code, name)
+    for code, name, level in (("tenant_owner", "Chủ tổ chức", 100), ("app_manager", "Quản lý app", 50)):
+        catalog.add_role(c, core, "builtin", code, name, level=level)
     _grant(c, core, "tenant_owner", r"^(tenant|app):")
     _grant(c, core, "app_manager", r"^app:(view|configure)$")

@@ -17,7 +17,6 @@ class Unauthorized(AppError): status = 401
 class Forbidden(AppError): status = 403
 class NotFound(AppError): status = 404
 class Conflict(AppError): status = 409
-class Gone(AppError): status = 410
 class Invalid(AppError): status = 422
 
 

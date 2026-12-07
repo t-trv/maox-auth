@@ -15,4 +15,5 @@ export type AccessRow = {
   inherited: boolean
   source_name: string | null
   is_owner: boolean
+  expires_at: string | null
 }

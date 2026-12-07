@@ -16,7 +16,8 @@ def issue(db: Connection, user_id, purpose: str) -> str | None:
         """SELECT count(*) FILTER (WHERE created_at > now() - interval '1 hour') AS hour,
                   count(*) FILTER (WHERE created_at > now() - make_interval(secs => %s)) AS cooling
            FROM email_otps WHERE user_id = %s AND purpose = %s""", (settings.otp_resend_seconds, user_id, purpose)).fetchone()
-    if recent["cooling"] or recent["hour"] >= settings.otp_max_per_hour:
+    limit = settings.otp_max_per_hour if purpose == "reset" else settings.otp_verify_max_per_hour
+    if recent["cooling"] or recent["hour"] >= limit:
         return None
     db.execute("UPDATE email_otps SET used_at = now() WHERE user_id = %s AND purpose = %s AND used_at IS NULL", (user_id, purpose))
     code = f"{secrets.randbelow(10**6):06d}"
@@ -27,8 +28,8 @@ def issue(db: Connection, user_id, purpose: str) -> str | None:
     return code
 
 
-def check(db: Connection, user_id, purpose: str, code: str) -> bool:
-    """Đúng thì đánh dấu đã dùng. Sai thì tăng số lần thử; quá giới hạn thì mã bị huỷ. Router phải commit cả khi trả False."""
+def check(db: Connection, user_id, purpose: str, code: str, consume: bool = True) -> bool:
+    """Đúng thì đánh dấu đã dùng (trừ khi `consume=False`: chỉ kiểm tra). Sai thì tăng số lần thử; quá giới hạn thì mã bị huỷ. Router phải commit cả khi trả False."""
     o = db.execute(
         """SELECT id, code_hash = crypt(%s, code_hash) AS ok FROM email_otps
            WHERE user_id = %s AND purpose = %s AND used_at IS NULL AND expires_at > now() AND attempts < %s
@@ -36,7 +37,8 @@ def check(db: Connection, user_id, purpose: str, code: str) -> bool:
     if not o:
         return False
     if o["ok"]:
-        db.execute("UPDATE email_otps SET used_at = now() WHERE id = %s", (o["id"],))
+        if consume:
+            db.execute("UPDATE email_otps SET used_at = now() WHERE id = %s", (o["id"],))
         return True
     db.execute("UPDATE email_otps SET attempts = attempts + 1 WHERE id = %s", (o["id"],))
     return False

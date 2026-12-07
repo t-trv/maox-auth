@@ -30,24 +30,22 @@ def list_access(entity_id: UUID, app: ViewApp, db: Db):
     return explorer.list_access(db, app["id"], entity_id)
 
 
-# Tài khoản Core cấu hình app nên không kiểm `user:invite` / chống leo quyền (by_user_id luôn rỗng).
+# Tài khoản Core cấu hình app nên không kiểm `user:invite` / cấp bậc vai trò (by_user_id = None).
 @router.post("/{entity_id}/members", status_code=201, response_model=MemberAddedOut)
 def add_member(entity_id: UUID, body: MemberIn, app: ConfigApp, db: Db):
-    body.by_user_id = None
-    out = members.add_member(db, app["id"], entity_id, body)
+    out = members.add_member(db, app["id"], entity_id, body, None)
     db.commit()
     return out
 
 
 @router.patch("/{entity_id}/members/{member_id}", status_code=204)
 def change_member_role(entity_id: UUID, member_id: UUID, body: MemberPatch, app: ConfigApp, db: Db):
-    body.by_user_id = None
-    members.change_role(db, app["id"], entity_id, member_id, body)
+    members.change_role(db, app["id"], entity_id, member_id, body, None)
     db.commit()
 
 
 @router.delete("/{entity_id}/members/{member_id}", status_code=204)
 def remove_member(entity_id: UUID, member_id: UUID, app: ConfigApp, db: Db):
     get_entity(db, app["id"], entity_id)
-    members.remove_member(db, app["id"], entity_id, member_id)
+    members.remove_member(db, app["id"], entity_id, member_id, None)
     db.commit()

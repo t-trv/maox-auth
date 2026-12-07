@@ -2,20 +2,50 @@
 <html lang="vi">
 <head>
   <meta charset="UTF-8">
-  <title>Maox Auth Docs</title>
+  <title>Maox Docs</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/docsify@4.13.1/themes/vue.css">
+  <link rel="stylesheet" href="edit.css">
+  <style>
+    /* Bảng việc 4 cột: trạng thái | Hiện tại | Đề xuất | Ý kiến của anh */
+    .markdown-section table.bang-viec { display: table; table-layout: fixed; width: 100%; }
+    .bang-viec th:nth-child(1) { width: 2.5em; }
+    .bang-viec th:nth-child(2) { width: 45%; }
+    .bang-viec th:nth-child(3) { width: 35%; }
+    .bang-viec th:nth-child(4) { width: 20%; }
+    .bang-viec td { vertical-align: top; }
+  </style>
 </head>
 <body>
   <div id="app">Đang tải...</div>
+  <script src="https://cdn.jsdelivr.net/npm/turndown@7.1.2/dist/turndown.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/turndown-plugin-gfm@1.0.2/dist/turndown-plugin-gfm.js"></script>
+  <script src="edit.js"></script>
   <script>
+    // Trang gốc chuyển sang trang Giới thiệu, để liên kết tương đối trong đó tính đúng từ thư mục tong-quan/
+    function veTrangChu() { if (!location.hash || location.hash === '#/' || location.hash.indexOf('#/?') === 0) location.replace('#/tong-quan/00-gioi-thieu'); }
+    veTrangChu();
+    window.addEventListener('hashchange', veTrangChu);
     window.$docsify = {
       name: 'Maox Auth',
-      homepage: '00-gioi-thieu.md',
+      homepage: 'tong-quan/00-gioi-thieu.md',
+      relativePath: true,  // liên kết trong file .md tính từ thư mục của file đó (sidebar dùng đường dẫn bắt đầu bằng /)
+      alias: { '/.*/_sidebar.md': '/_sidebar.md' },
       loadSidebar: true,
       auto2top: true,
       maxLevel: 3,
-      subMaxLevel: 3,
+      subMaxLevel: 2,
+      plugins: [window.mxEdit, function (hook) {
+        hook.doneEach(function () {
+          var h = document.querySelector('.markdown-section h1');
+          document.title = h ? 'Maox Docs - ' + h.textContent.trim() : 'Maox Docs';
+          document.querySelectorAll('.markdown-section table').forEach(function (t) {
+            var cols = [].map.call(t.querySelectorAll('thead th'), function (th) { return th.textContent.trim(); }).join('|');
+            if (cols === '|Hiện tại|Đề xuất|Ý kiến của anh') t.classList.add('bang-viec');
+          });
+        });
+      }],
     };
   </script>
   <script src="https://cdn.jsdelivr.net/npm/docsify@4.13.1/lib/docsify.min.js"></script>

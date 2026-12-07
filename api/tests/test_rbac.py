@@ -3,8 +3,8 @@ from datetime import datetime, timezone
 
 import psycopg
 import pytest
-
 from conftest import app_user
+
 from app.core.config import settings
 
 

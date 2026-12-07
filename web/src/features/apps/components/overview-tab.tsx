@@ -13,9 +13,9 @@ export function OverviewTab({ code, app }: { code: string; app: AppDetail }) {
   if (wait || !roles.data || !perms.data) return wait
   const stats = [
     ['users', 'Người dùng', app.users],
-    ['types', 'Tài nguyên', app.entities],
-    ['roles', 'Vai trò', roles.data.length],
-    ['permissions', 'Quyền', perms.data.length],
+    ['resources', 'Tài nguyên', app.entities],
+    ['access', 'Vai trò', roles.data.length],
+    ['access', 'Quyền', perms.data.length],
   ] as const
   return (
     <>

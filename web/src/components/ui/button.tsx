@@ -10,9 +10,9 @@ export function Button({ variant = 'primary', block, className = '', type = 'but
   return <button type={type} className={`btn ${VARIANT_CLASS[variant]} ${block ? 'btn-block' : ''} ${className}`} {...rest} />
 }
 
-/** Nút tròn chỉ có icon; `label` bắt buộc để đọc được bằng trình đọc màn hình. */
-export function IconButton({ icon: Glyph, label, soft, type = 'button', ...rest }: ComponentProps<'button'> & { icon: LucideIcon; label: string; soft?: boolean }) {
-  return <button type={type} className={`icon-btn ${soft ? 'soft' : ''}`} aria-label={label} {...rest}><Glyph size={20} strokeWidth={ICON_STROKE} /></button>
+/** Nút chỉ có icon, không nền; `label` bắt buộc để đọc được bằng trình đọc màn hình. */
+export function IconButton({ icon: Glyph, label, type = 'button', ...rest }: ComponentProps<'button'> & { icon: LucideIcon; label: string }) {
+  return <button type={type} className="icon-btn" aria-label={label} {...rest}><Glyph size={20} strokeWidth={ICON_STROKE} /></button>
 }
 
 /** Hành động chính của trang: mobile chỉ hiện dấu +, từ tablet hiện kèm chữ. Là liên kết nếu có `href`. */

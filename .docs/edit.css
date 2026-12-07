@@ -1,0 +1,11 @@
+#edit-btn{position:fixed;right:16px;bottom:16px;z-index:50;padding:10px 16px;border:1px solid #38678e;border-radius:6px;background:#fff;color:#38678e;font:600 14px inherit;cursor:pointer}
+#edit-bar{position:fixed;left:0;right:0;bottom:0;z-index:60;display:flex;gap:8px;align-items:center;padding:10px 16px;background:#fff;border-top:1px solid #38678e}
+#edit-bar span:first-child{flex:1}
+#edit-msg{color:#c0392b}
+#edit-bar button,#edit-box button{padding:8px 16px;border-radius:6px;border:1px solid #38678e;background:#fff;color:#38678e;cursor:pointer}
+#edit-bar button.save,#edit-box button.save{background:#38678e;color:#fff}
+.markdown-section.editing{outline:2px dashed #38678e;outline-offset:8px;padding-bottom:80px}
+#edit-box{position:fixed;inset:0;z-index:100;background:rgba(0,0,0,.45);display:flex;align-items:center;justify-content:center;padding:16px}
+#edit-box div{background:#fff;border-radius:8px;width:min(960px,100%);height:min(86vh,100%);display:flex;flex-direction:column;gap:8px;padding:12px}
+#edit-box textarea{flex:1;min-height:0;width:100%;font:13px/1.5 monospace;padding:8px;border:1px solid #ccc;border-radius:6px;resize:none}
+#edit-box p{margin:0;color:#c0392b;min-height:1em}

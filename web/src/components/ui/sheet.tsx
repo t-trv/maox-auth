@@ -25,7 +25,7 @@ function Sheet({ title, leaving, onDismiss, onGone, children }: { title: string;
         onClick={(e) => e.stopPropagation()} onKeyDown={(e) => { if (e.key === 'Escape') onDismiss() }} onAnimationEnd={(e) => { if (leaving && e.target === e.currentTarget) onGone() }}>
         <div className="sheet-head">
           <h3>{title}</h3>
-          <IconButton icon={X} label="Đóng" soft onClick={onDismiss} />
+          <IconButton icon={X} label="Đóng" onClick={onDismiss} />
         </div>
         {children}
       </aside>

@@ -29,7 +29,7 @@
 | Backend app khách | API key `mx_live_…` | `/service/*` |
 | Chủ ứng dụng (Web Core) | JWT của tài khoản trong app `maox_core` | `/apps/{code}/…` |
 
-Chi tiết: [.docs/00-gioi-thieu.md](.docs/00-gioi-thieu.md) (mô hình, API, dữ liệu, kiến trúc, lộ trình nằm trong cùng thư mục).
+Chi tiết: [.docs/tong-quan/01-chi-tiet.md](.docs/tong-quan/01-chi-tiet.md) (tám trang từ cơ bản đến nâng cao: tính năng, tài khoản, phân quyền, Web Core, API, dữ liệu, vận hành, lộ trình; việc đang làm ở `.docs/module/`, hướng dẫn tích hợp ở `.docs/tich-hop/`; tổng quan ở [.docs/tong-quan/00-gioi-thieu.md](.docs/tong-quan/00-gioi-thieu.md)).
 
 ## Cấu hình: một file `.env` duy nhất
 
@@ -41,7 +41,7 @@ Cả repo chỉ có **một** file env ở gốc, mẫu là [.env.example](.env.
 | `API_*` | api | `API_CORS_ORIGINS`, `API_JWT_TTL_MINUTES` |
 | `WEB_*` | web-core | `WEB_COOKIE_SECURE`, `WEB_SESSION_NAME` |
 
-Biến nào không đặt thì dùng mặc định trong `docker-compose.yml` (chạy được ngay ở local). Gửi OTP qua Resend cần `API_RESEND_API_KEY` và `API_MAIL_FROM` (domain đã verify); để trống thì mã chỉ ghi ra log. Danh sách đầy đủ: [.docs/05-kien-truc.md](.docs/05-kien-truc.md) mục 2.
+Biến nào không đặt thì dùng mặc định trong `docker-compose.yml` (chạy được ngay ở local). Gửi OTP qua Resend cần `API_RESEND_API_KEY` và `API_MAIL_FROM` (domain đã verify); để trống thì mã chỉ ghi ra log. Danh sách đầy đủ: [.docs/tong-quan/08-kien-truc-van-hanh.md](.docs/tong-quan/08-kien-truc-van-hanh.md#cấu-hình) mục Cấu hình.
 
 ## Chạy ở local
 
@@ -55,12 +55,21 @@ docker compose up -d --build
 
 | Dịch vụ | Địa chỉ |
 |---|---|
-| Web Core | http://localhost:5180 |
-| API | http://localhost:8010 (`/health`, `/docs`) |
-| PostgreSQL | `localhost:5436` (DB, user, mật khẩu đều là `maox`) |
-| Tài liệu | http://localhost:3030 |
+| Web Core | http://localhost:8010 |
+| API | http://localhost:8011 (`/health`, `/docs`) |
+| PostgreSQL | `localhost:8012` (DB và user là `maox`, mật khẩu theo `POSTGRES_PASSWORD`, mặc định `maox`) |
+| Tài liệu | http://127.0.0.1:8013 (chỉ máy này, sửa được file `.md`) |
+| pgweb | http://127.0.0.1:8014 |
 
 Lần đầu: mở Web Core → Đăng ký → Tạo ứng dụng → tab Tích hợp để tạo API key.
+
+Chạy test API (cần DB riêng `maox_pg_test` ở cổng 5436, không đụng DB thật):
+
+```bash
+docker compose --profile test up -d pg-test
+cd api && .venv/bin/python -m pytest tests -q
+docker compose --profile test rm -sf pg-test
+```
 
 Dừng: `docker compose down` (thêm `-v` để xoá cả dữ liệu).
 
@@ -68,7 +77,7 @@ Dừng: `docker compose down` (thêm `-v` để xoá cả dữ liệu).
 
 Prod dùng cùng `docker-compose.yml` cộng `docker-compose.prod.yml`. **Không publish cổng nào**: chỉ `web-core` vào mạng `proxy-network` để nginx gateway chuyển vào. API, DB và docs không ra ngoài; trình duyệt chỉ gọi `/api/*` của Next, Next chuyển tiếp sang API trong mạng nội bộ.
 
-Điều kiện một lần trên VPS: đã có Docker, mạng `proxy-network` (`docker network create proxy-network`) và gateway nginx trỏ mọi đường dẫn của `auth.maox.io.vn` vào `maox_auth_web_core:3000` (xem [.docs/05-kien-truc.md](.docs/05-kien-truc.md), mục 7).
+Điều kiện một lần trên VPS: đã có Docker, mạng `proxy-network` (`docker network create proxy-network`) và gateway nginx trỏ mọi đường dẫn của `auth.maox.io.vn` vào `maox_auth_web:3000` (xem [.docs/tong-quan/08-kien-truc-van-hanh.md](.docs/tong-quan/08-kien-truc-van-hanh.md#triển-khai) mục Triển khai).
 
 ```bash
 git clone git@github.com:t-trv/maox-auth.git && cd maox-auth

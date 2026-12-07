@@ -8,7 +8,7 @@ import { useAddRole, useDeleteRole } from '../hooks/use-rbac'
 import { roleSchema } from '../schemas'
 import type { Role } from '../types'
 
-const EMPTY = { code: '', name: '' }
+const EMPTY = { code: '', name: '', level: '0' }
 
 export function AddRoleButton({ code }: { code: string }) {
   const [open, setOpen] = useState(false)
@@ -21,6 +21,7 @@ export function AddRoleButton({ code }: { code: string }) {
         <Drawer title="Thêm vai trò" onClose={() => setOpen(false)} onSubmit={async () => { await add.mutateAsync(parseForm(roleSchema, v)); setV(EMPTY) }}>
           <Field label="Mã vai trò"><Input value={v.code} pattern="[a-z][a-z0-9_]*" onChange={(e) => setV({ ...v, code: e.target.value })} required /></Field>
           <Field label="Tên vai trò"><Input value={v.name} onChange={(e) => setV({ ...v, name: e.target.value })} required /></Field>
+          <Field label="Cấp bậc (0–1000, càng lớn càng cao)"><Input value={v.level} inputMode="numeric" onChange={(e) => setV({ ...v, level: e.target.value })} required /></Field>
         </Drawer>
       )}
     </>

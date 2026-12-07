@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { HOME_PATH, LOGIN_PATH } from '@/config'
 import { useApiMutation } from '@/hooks'
-import { changePassword, forgotPassword, login, logout, resendOtp, resetPassword, signup, verifyEmail } from '../api'
+import { changePassword, checkResetCode, forgotPassword, login, logout, resendOtp, resetPassword, signup, verifyEmail } from '../api'
 
 export function useLogin() {
   const qc = useQueryClient()
@@ -24,6 +24,7 @@ export const useSignup = () => useApiMutation(signup)
 export const useVerifyEmail = () => useApiMutation(verifyEmail)
 export const useResendOtp = () => useApiMutation(resendOtp)
 export const useForgotPassword = () => useApiMutation(forgotPassword)
+export const useCheckResetCode = () => useApiMutation(checkResetCode)
 export const useResetPassword = () => useApiMutation(resetPassword)
 
 export function useLogout() {

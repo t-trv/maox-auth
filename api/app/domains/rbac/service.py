@@ -11,7 +11,7 @@ from ..events.service import audit
 from . import catalog
 from .schemas import PermIn, PolicyIn, RoleIn, TypeIn
 
-ROLES_SQL = """SELECT r.code, r.name, r.description, r.source,
+ROLES_SQL = """SELECT r.code, r.name, r.description, r.source, r.level,
        coalesce((SELECT array_agg(p.code ORDER BY p.code) FROM role_permissions rp JOIN permissions p ON p.id = rp.permission_id
                  WHERE rp.role_id = r.id), '{}') AS permissions
     FROM roles r WHERE r.app_id = %s"""
@@ -120,7 +120,7 @@ def _role_out(db: Connection, app_id, role_id) -> dict:
 def create_role(db: Connection, actor, app_id, body: RoleIn) -> dict:
     if _exists(db, "roles", app_id, body.code):
         raise Conflict("ROLE_EXISTS", "Mã vai trò đã tồn tại")
-    r = catalog.add_role(db, app_id, "custom", body.code, body.name, body.description)
+    r = catalog.add_role(db, app_id, "custom", body.code, body.name, body.description, body.level)
     catalog.set_role_perms(db, app_id, r["id"], body.permissions)
     audit(db, app_id, actor, "role.create", "role", r["id"], after=body.model_dump())
     return _role_out(db, app_id, r["id"])

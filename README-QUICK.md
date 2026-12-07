@@ -1,6 +1,6 @@
 # maox-auth: bản tóm tắt làm việc nhanh
 
-Tóm tắt từ `.docs/`. Chi tiết đầy đủ: [.docs/00-gioi-thieu.md](.docs/00-gioi-thieu.md). Khi tóm tắt này lệch với docs thì docs đúng.
+Tóm tắt từ `.docs/`. Chi tiết đầy đủ: [.docs/tong-quan/01-chi-tiet.md](.docs/tong-quan/01-chi-tiet.md). Khi tóm tắt này lệch với docs thì docs đúng.
 
 ## 1. Auth là gì
 
@@ -18,14 +18,17 @@ docker compose up -d --build        # local, không cần .env
 
 | Dịch vụ | Địa chỉ |
 |---|---|
-| Web Core | http://localhost:5180 |
-| API | http://localhost:8010 (`/health`, `/docs`) |
-| Postgres | `localhost:5436` (`maox`/`maox`/`maox`) |
-| Docs | http://localhost:3030 |
+| Web Core | http://localhost:8010 |
+| API | http://localhost:8011 (`/health`, `/docs`) |
+| Postgres | `localhost:8012` (`maox`/`maox`, mật khẩu theo `POSTGRES_PASSWORD`) |
+| Docs | http://127.0.0.1:8013 |
+| pgweb | http://127.0.0.1:8014 |
+| Postgres cho test | `localhost:5436` (`docker compose --profile test up -d pg-test`) |
 
 ```bash
-cd api && .venv/bin/python -m pytest -q     # test chạy trên Postgres thật, không mock DB
+cd api && .venv/bin/python -m pytest -q     # Postgres thật ở 5436 (pg-test), không mock DB
 cd web && npm run typecheck && npm test
+cd web && npm run test:e2e                  # Playwright: đăng ký, đăng nhập, quên mật khẩu (cần pg-test)
 cd web && npm run gen:api                   # sinh lại types/api.d.ts khi backend đổi schema
 ```
 
@@ -97,7 +100,7 @@ Backend khách phải tự kiểm quyền người dùng trước khi gọi endp
 
 ## 6. Mã lỗi hay gặp
 
-`LOGIN_FAILED` 401 · `TOKEN_INVALID` 401 · `SESSION_ENDED` 401 · `API_KEY_INVALID` 401 · `FORBIDDEN` 403 · `ROLE_ESCALATION` 403 · `CORE_ONLY` 403 · `ACCOUNT_LOCKED` 403 · `EMAIL_NOT_VERIFIED` 403 · `OTP_INVALID` 400 · `APP_PAUSED` 403 · `*_MANAGED` 409 · `TYPE_IN_USE` 409 · `PARENT_NOT_ALLOWED` 422 · `MANIFEST_*_UNKNOWN` 422. Bảng đầy đủ: [.docs/03-api.md](.docs/03-api.md) mục 7.
+`LOGIN_FAILED` 401 · `TOKEN_INVALID` 401 · `SESSION_ENDED` 401 · `API_KEY_INVALID` 401 · `FORBIDDEN` 403 · `ROLE_ESCALATION` 403 · `CORE_ONLY` 403 · `ACCOUNT_LOCKED` 403 · `EMAIL_NOT_VERIFIED` 403 · `OTP_INVALID` 400 · `APP_PAUSED` 403 · `*_MANAGED` 409 · `TYPE_IN_USE` 409 · `PARENT_NOT_ALLOWED` 422 · `MANIFEST_*_UNKNOWN` 422. Bảng đầy đủ: [.docs/tong-quan/06-api.md](.docs/tong-quan/06-api.md#mã-lỗi) mục Mã lỗi.
 
 ## 7. Sửa code API (`api/app/`)
 
@@ -112,7 +115,7 @@ Luồng **Router → Service → DB**. Mỗi domain: `schemas.py`, `service.py`,
 - Đổi schema = file mới `api/db/migrations/NNNN_ten.sql` (không sửa file đã chạy).
 - Mọi thay đổi hành vi kèm test.
 
-Thêm endpoint: schema → service (+ audit) → router mỏng (commit) → test → cập nhật `.docs/03-api.md`.
+Thêm endpoint: schema → service (+ audit) → router mỏng (commit) → test → cập nhật `.docs/tong-quan/06-api.md`.
 
 ## 8. Sửa code Web (`web/src/`)
 
@@ -125,4 +128,4 @@ Thêm endpoint: schema → service (+ audit) → router mỏng (commit) → test
 
 ## 9. Chưa làm (đừng giả định đã có)
 
-Chặn dò mật khẩu (đang dựa rate limit ở proxy) · gửi email mời · tắt tự đăng ký · chia sẻ app cho tài khoản Core khác · lọc/phân trang nhật ký · form chính sách chưa có thứ/phạm vi nút/chọn quyền · `/my` chưa truyền IP vào `context` · webhook. Danh sách đầy đủ: [.docs/06-lo-trinh.md](.docs/06-lo-trinh.md).
+Chặn dò mật khẩu (đang dựa rate limit ở proxy) · gửi email mời · tắt tự đăng ký · chia sẻ app cho tài khoản Core khác · lọc/phân trang nhật ký · form chính sách chưa có thứ/phạm vi nút/chọn quyền · `/my` chưa truyền IP vào `context` · webhook. Danh sách đầy đủ: [.docs/tong-quan/09-lo-trinh.md](.docs/tong-quan/09-lo-trinh.md#lộ-trình).

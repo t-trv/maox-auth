@@ -69,9 +69,26 @@ export interface paths {
         put?: never;
         /**
          * Forgot Password
-         * @description Luôn trả 204, giống nhau dù email có tồn tại hay không.
+         * @description Luôn trả 204, giống nhau dù email có tồn tại hay không (hoặc bị giới hạn).
          */
         post: operations["forgot_password_api_v1_auth_forgot_password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/auth/check-reset-code": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Check Reset Code */
+        post: operations["check_reset_code_api_v1_auth_check_reset_code_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -201,6 +218,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/apps/{code}/public": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Public Info
+         * @description Không cần đăng nhập: trang đăng nhập của app khách biết tên app và có nên hiện nút Đăng ký.
+         */
+        get: operations["public_info_api_v1_apps__code__public_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/apps/{code}": {
         parameters: {
             query?: never;
@@ -212,12 +249,50 @@ export interface paths {
         get: operations["get_app_api_v1_apps__code__get"];
         put?: never;
         post?: never;
-        /** Delete App */
+        /**
+         * Delete App
+         * @description Xoá cứng, không khôi phục được. `?confirm=<mã app>` bắt buộc.
+         */
         delete: operations["delete_app_api_v1_apps__code__delete"];
         options?: never;
         head?: never;
         /** Update App */
         patch: operations["update_app_api_v1_apps__code__patch"];
+        trace?: never;
+    };
+    "/api/v1/apps/{code}/managers": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Managers */
+        get: operations["list_managers_api_v1_apps__code__managers_get"];
+        put?: never;
+        /** Add Manager */
+        post: operations["add_manager_api_v1_apps__code__managers_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/apps/{code}/managers/{assignment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Manager */
+        delete: operations["remove_manager_api_v1_apps__code__managers__assignment_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/apps/{code}/keys": {
@@ -255,6 +330,41 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/apps/{code}/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Invitations */
+        get: operations["list_invitations_api_v1_apps__code__invitations_get"];
+        put?: never;
+        /** Create Invitation */
+        post: operations["create_invitation_api_v1_apps__code__invitations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/apps/{code}/invitations/{invite_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Invitation */
+        delete: operations["delete_invitation_api_v1_apps__code__invitations__invite_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/apps/{code}/users": {
         parameters: {
             query?: never;
@@ -262,11 +372,28 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * List Users
-         * @description Mặc định ẩn người đã xoá; `?trash=true` trả thùng rác.
-         */
+        /** List Users */
         get: operations["list_users_api_v1_apps__code__users_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/apps/{code}/users/{user_id}/roles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * User Roles
+         * @description Mọi vai trò của người này, kèm nút được gán và ngày hết hạn.
+         */
+        get: operations["user_roles_api_v1_apps__code__users__user_id__roles_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -285,11 +412,7 @@ export interface paths {
         get?: never;
         put?: never;
         post?: never;
-        /**
-         * Delete User
-         * @description Xoá mềm: chuyển vào thùng rác.
-         */
-        delete: operations["delete_user_api_v1_apps__code__users__user_id__delete"];
+        delete?: never;
         options?: never;
         head?: never;
         /** Update User */
@@ -310,79 +433,6 @@ export interface paths {
          */
         put: operations["set_user_role_api_v1_apps__code__users__user_id__role_put"];
         post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/apps/{code}/users/{user_id}/restore": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Restore User */
-        post: operations["restore_user_api_v1_apps__code__users__user_id__restore_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/apps/{code}/users/{user_id}/purge": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /**
-         * Purge User
-         * @description Xoá vĩnh viễn một tài khoản đang ở thùng rác.
-         */
-        delete: operations["purge_user_api_v1_apps__code__users__user_id__purge_delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/apps/{code}/webhook": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Webhook */
-        get: operations["get_webhook_api_v1_apps__code__webhook_get"];
-        /** Set Webhook */
-        put: operations["set_webhook_api_v1_apps__code__webhook_put"];
-        post?: never;
-        /** Clear Webhook */
-        delete: operations["clear_webhook_api_v1_apps__code__webhook_delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/apps/{code}/webhook/secret": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Rotate Secret */
-        post: operations["rotate_secret_api_v1_apps__code__webhook_secret_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -654,6 +704,40 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/v1/apps/{code}/manifest/history": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Manifest History */
+        get: operations["manifest_history_api_v1_apps__code__manifest_history_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/v1/apps/{code}/manifest/history/{version}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Manifest Version */
+        get: operations["manifest_version_api_v1_apps__code__manifest_history__version__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/service/whoami": {
         parameters: {
             query?: never;
@@ -749,7 +833,7 @@ export interface paths {
         get?: never;
         /**
          * Put Manifest
-         * @description App service nộp loại tài nguyên, quyền, vai trò của mình (idempotent).
+         * @description App service nộp loại tài nguyên, quyền, vai trò của mình (idempotent). `?dry_run=true`: chỉ xem sẽ đổi gì, không ghi.
          */
         put: operations["put_manifest_api_v1_service_manifest_put"];
         post?: never;
@@ -929,14 +1013,14 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get User
-         * @description Người đã xoá mềm vẫn trả 200 (status = deleted); đã xoá vĩnh viễn trả 410.
-         */
+        /** Get User */
         get: operations["get_user_api_v1_service_users__user_id__get"];
         put?: never;
         post?: never;
-        /** Delete User */
+        /**
+         * Delete User
+         * @description Xoá cứng: app dịch vụ gọi khi chính nó xoá cứng người dùng. Xoá mềm thì app tự giữ ở phía mình, không gọi Core.
+         */
         delete: operations["delete_user_api_v1_service_users__user_id__delete"];
         options?: never;
         head?: never;
@@ -944,29 +1028,25 @@ export interface paths {
         patch: operations["update_user_api_v1_service_users__user_id__patch"];
         trace?: never;
     };
-    "/api/v1/service/webhook": {
+    "/api/v1/service/invitations": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get Webhook */
-        get: operations["get_webhook_api_v1_service_webhook_get"];
-        /**
-         * Set Webhook
-         * @description Đăng ký địa chỉ nhận sự kiện. Lần đầu trả `secret` (chỉ một lần) để ký HMAC.
-         */
-        put: operations["set_webhook_api_v1_service_webhook_put"];
-        post?: never;
-        /** Clear Webhook */
-        delete: operations["clear_webhook_api_v1_service_webhook_delete"];
+        /** List Invitations */
+        get: operations["list_invitations_api_v1_service_invitations_get"];
+        put?: never;
+        /** Create Invitation */
+        post: operations["create_invitation_api_v1_service_invitations_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/api/v1/service/webhook/secret": {
+    "/api/v1/service/invitations/{invite_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -975,29 +1055,9 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Rotate Webhook Secret */
-        post: operations["rotate_webhook_secret_api_v1_service_webhook_secret_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/v1/service/events": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Events
-         * @description Sự kiện của app theo thứ tự tăng dần, để bắt kịp khi lỡ webhook: truyền `after` = id sự kiện xử lý cuối.
-         */
-        get: operations["events_api_v1_service_events_get"];
-        put?: never;
         post?: never;
-        delete?: never;
+        /** Delete Invitation */
+        delete: operations["delete_invitation_api_v1_service_invitations__invite_id__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -1130,6 +1190,26 @@ export interface paths {
         head?: never;
         /** Change Member Role */
         patch: operations["change_member_role_api_v1_my_entities__entity_id__members__member_id__patch"];
+        trace?: never;
+    };
+    "/api/v1/overview": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Overview
+         * @description Trang Tổng quan Web Core: số liệu gộp các app người này xem được, kèm số theo ngày.
+         */
+        get: operations["overview_api_v1_overview_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/api/v1/.well-known/jwks.json": {
@@ -1283,12 +1363,26 @@ export interface components {
             created_at: string;
             /** Access Ttl Minutes */
             access_ttl_minutes?: number | null;
+            /** Signup Mode */
+            signup_mode: string;
+            /** Default Role */
+            default_role?: string | null;
             /** Tenant Id */
             tenant_id?: string | null;
             /** Users */
             users: number;
             /** Entities */
             entities: number;
+            /**
+             * Can Share
+             * @default false
+             */
+            can_share: boolean;
+            /**
+             * Can Delete
+             * @default false
+             */
+            can_delete: boolean;
         };
         /** AppPatch */
         AppPatch: {
@@ -1300,11 +1394,28 @@ export interface components {
             status?: ("active" | "paused") | null;
             /** Access Ttl Minutes */
             access_ttl_minutes?: number | null;
+            /** Signup Mode */
+            signup_mode?: ("public" | "invite" | "closed") | null;
+            /** Default Role */
+            default_role?: string | null;
+        };
+        /** AppPublicOut */
+        AppPublicOut: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Status */
+            status: string;
+            /** Signup Mode */
+            signup_mode: string;
         };
         /** AppRoleIn */
         AppRoleIn: {
             /** Role Code */
             role_code?: string | null;
+            /** Expires At */
+            expires_at?: string | null;
         };
         /** AttrField */
         AttrField: {
@@ -1512,25 +1623,6 @@ export interface components {
                 [key: string]: string;
             } | null;
         };
-        /** EventOut */
-        EventOut: {
-            /** Id */
-            id: string;
-            /** Type */
-            type: string;
-            /** Created At */
-            created_at: string;
-            /** App Code */
-            app_code: string;
-            /** Actor */
-            actor: {
-                [key: string]: unknown;
-            };
-            /** Data */
-            data: {
-                [key: string]: unknown;
-            };
-        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -1540,6 +1632,38 @@ export interface components {
         HealthOut: {
             /** Status */
             status: string;
+        };
+        /** InviteIn */
+        InviteIn: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /** Role */
+            role: string;
+        };
+        /** InviteOut */
+        InviteOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Email */
+            email: string;
+            /** Role */
+            role: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /** JwksOut */
         JwksOut: {
@@ -1614,6 +1738,53 @@ export interface components {
             /** Refresh Token */
             refresh_token?: string | null;
         };
+        /** ManagerIn */
+        ManagerIn: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+        };
+        /** ManagerOut */
+        ManagerOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Email */
+            email: string;
+            /** Name */
+            name: string;
+            /** Role */
+            role: string;
+            /** Removable */
+            removable: boolean;
+        };
+        /** ManifestHistoryItem */
+        ManifestHistoryItem: {
+            /** Version */
+            version: number;
+            /**
+             * Applied At
+             * Format: date-time
+             */
+            applied_at: string;
+            result: components["schemas"]["ManifestResult"];
+        };
+        /** ManifestHistoryOut */
+        ManifestHistoryOut: {
+            /** Version */
+            version: number;
+            /**
+             * Applied At
+             * Format: date-time
+             */
+            applied_at: string;
+            result: components["schemas"]["ManifestResult"];
+            body: components["schemas"]["ManifestIn"];
+        };
         /** ManifestIn */
         ManifestIn: {
             /** Version */
@@ -1652,6 +1823,15 @@ export interface components {
             applied: boolean;
             /** Version */
             version: number;
+            /**
+             * Dry Run
+             * @default false
+             */
+            dry_run: boolean;
+            /** Reason */
+            reason?: string | null;
+            /** Content Changed */
+            content_changed?: boolean | null;
         };
         /** ManifestPerm */
         ManifestPerm: {
@@ -1690,6 +1870,8 @@ export interface components {
              * @default
              */
             description: string;
+            /** Level */
+            level: number;
             /**
              * Permissions
              * @default []
@@ -1768,8 +1950,8 @@ export interface components {
             email: string;
             /** Role Code */
             role_code: string;
-            /** By User Id */
-            by_user_id?: string | null;
+            /** Expires At */
+            expires_at?: string | null;
         };
         /** MemberOut */
         MemberOut: {
@@ -1794,8 +1976,62 @@ export interface components {
         MemberPatch: {
             /** Role Code */
             role_code: string;
-            /** By User Id */
-            by_user_id?: string | null;
+            /** Expires At */
+            expires_at?: string | null;
+        };
+        /** OverviewAppOut */
+        OverviewAppOut: {
+            /** Code */
+            code: string;
+            /** Name */
+            name: string;
+            /** Status */
+            status: string;
+            /** Users */
+            users: number;
+            /** Locked */
+            locked: number;
+            /** New Users */
+            new_users: number;
+            /** Active Users */
+            active_users: number;
+            /** Entities */
+            entities: number;
+        };
+        /** OverviewDayOut */
+        OverviewDayOut: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Signups */
+            signups: number;
+            /** Logins */
+            logins: number;
+        };
+        /** OverviewOut */
+        OverviewOut: {
+            /** Days */
+            days: number;
+            /** Apps */
+            apps: number;
+            /** Paused Apps */
+            paused_apps: number;
+            /** Users */
+            users: number;
+            /** Locked */
+            locked: number;
+            /** New Users */
+            new_users: number;
+            /** Active Users */
+            active_users: number;
+            /** Entities */
+            entities: number;
+            /** By App */
+            by_app: components["schemas"]["OverviewAppOut"][];
+            /** Daily */
+            daily: components["schemas"]["OverviewDayOut"][];
         };
         /** PasswordIn */
         PasswordIn: {
@@ -1937,6 +2173,11 @@ export interface components {
              */
             description: string;
             /**
+             * Level
+             * @default 0
+             */
+            level: number;
+            /**
              * Permissions
              * @default []
              */
@@ -1955,6 +2196,8 @@ export interface components {
             description: string;
             /** Source */
             source: string;
+            /** Level */
+            level: number;
             /** Permissions */
             permissions: string[];
         };
@@ -1995,6 +2238,32 @@ export interface components {
             };
             /** Owner User Id */
             owner_user_id?: string | null;
+        };
+        /** ServiceMemberIn */
+        ServiceMemberIn: {
+            /** Email */
+            email: string;
+            /** Role Code */
+            role_code: string;
+            /** Expires At */
+            expires_at?: string | null;
+            /**
+             * By User Id
+             * Format: uuid
+             */
+            by_user_id: string;
+        };
+        /** ServiceMemberPatch */
+        ServiceMemberPatch: {
+            /** Role Code */
+            role_code: string;
+            /** Expires At */
+            expires_at?: string | null;
+            /**
+             * By User Id
+             * Format: uuid
+             */
+            by_user_id: string;
         };
         /** SessionActiveOut */
         SessionActiveOut: {
@@ -2198,8 +2467,6 @@ export interface components {
              * Format: date-time
              */
             created_at: string;
-            /** Deleted At */
-            deleted_at?: string | null;
             /**
              * Roles
              * @default []
@@ -2218,6 +2485,34 @@ export interface components {
             password?: string | null;
             /** Must Change Password */
             must_change_password?: boolean | null;
+        };
+        /**
+         * UserRoleOut
+         * @description Một vai trò đã gán cho người dùng: entity_id rỗng = áp cho toàn ứng dụng.
+         */
+        UserRoleOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Role Code */
+            role_code: string;
+            /** Role Name */
+            role_name: string;
+            /** Entity Id */
+            entity_id?: string | null;
+            /** Entity Name */
+            entity_name?: string | null;
+            /** Entity Type */
+            entity_type?: string | null;
+            /** Expires At */
+            expires_at?: string | null;
+            /**
+             * Expired
+             * @default false
+             */
+            expired: boolean;
         };
         /** ValidationError */
         ValidationError: {
@@ -2294,37 +2589,6 @@ export interface components {
             items: components["schemas"]["VisibleEntityOut"][];
             /** Root Types */
             root_types: string[];
-        };
-        /** WebhookIn */
-        WebhookIn: {
-            /** Url */
-            url: string;
-            /** Events */
-            events?: string[] | null;
-        };
-        /** WebhookOut */
-        WebhookOut: {
-            /** Url */
-            url?: string | null;
-            /** Events */
-            events?: string[] | null;
-            /**
-             * Has Secret
-             * @default false
-             */
-            has_secret: boolean;
-            /**
-             * Pending
-             * @default 0
-             */
-            pending: number;
-            /**
-             * Failed
-             * @default 0
-             */
-            failed: number;
-            /** Secret */
-            secret?: string | null;
         };
         /** WhoamiOut */
         WhoamiOut: {
@@ -2450,6 +2714,37 @@ export interface operations {
         requestBody: {
             content: {
                 "application/json": components["schemas"]["EmailIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    check_reset_code_api_v1_auth_check_reset_code_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VerifyEmailIn"];
             };
         };
         responses: {
@@ -2703,6 +2998,37 @@ export interface operations {
             };
         };
     };
+    public_info_api_v1_apps__code__public_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppPublicOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_app_api_v1_apps__code__get: {
         parameters: {
             query?: never;
@@ -2736,7 +3062,9 @@ export interface operations {
     };
     delete_app_api_v1_apps__code__delete: {
         parameters: {
-            query?: never;
+            query?: {
+                confirm?: string;
+            };
             header?: never;
             path: {
                 code: string;
@@ -2786,6 +3114,102 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AppOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_managers_api_v1_apps__code__managers_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManagerOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_manager_api_v1_apps__code__managers_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ManagerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManagerOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_manager_api_v1_apps__code__managers__assignment_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                assignment_id: string;
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -2894,11 +3318,105 @@ export interface operations {
             };
         };
     };
+    list_invitations_api_v1_apps__code__invitations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InviteOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_invitation_api_v1_apps__code__invitations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InviteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_invitation_api_v1_apps__code__invitations__invite_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invite_id: string;
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_users_api_v1_apps__code__users_get: {
         parameters: {
-            query?: {
-                trash?: boolean;
-            };
+            query?: never;
             header?: never;
             path: {
                 code: string;
@@ -2927,7 +3445,7 @@ export interface operations {
             };
         };
     };
-    delete_user_api_v1_apps__code__users__user_id__delete: {
+    user_roles_api_v1_apps__code__users__user_id__roles_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -2940,11 +3458,13 @@ export interface operations {
         requestBody?: never;
         responses: {
             /** @description Successful Response */
-            204: {
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "application/json": components["schemas"]["UserRoleOut"][];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -3015,194 +3535,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    restore_user_api_v1_apps__code__users__user_id__restore_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                user_id: string;
-                code: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["UserOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    purge_user_api_v1_apps__code__users__user_id__purge_delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                user_id: string;
-                code: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_webhook_api_v1_apps__code__webhook_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                code: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WebhookOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    set_webhook_api_v1_apps__code__webhook_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                code: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["WebhookIn"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WebhookOut"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    clear_webhook_api_v1_apps__code__webhook_delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                code: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    rotate_secret_api_v1_apps__code__webhook_secret_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                code: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WebhookOut"];
-                };
             };
             /** @description Validation Error */
             422: {
@@ -3936,6 +4268,69 @@ export interface operations {
             };
         };
     };
+    manifest_history_api_v1_apps__code__manifest_history_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManifestHistoryItem"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    manifest_version_api_v1_apps__code__manifest_history__version__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                version: number;
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ManifestHistoryOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     whoami_api_v1_service_whoami_get: {
         parameters: {
             query?: never;
@@ -4090,7 +4485,9 @@ export interface operations {
     };
     put_manifest_api_v1_service_manifest_put: {
         parameters: {
-            query?: never;
+            query?: {
+                dry_run?: boolean;
+            };
             header?: never;
             path?: never;
             cookie?: never;
@@ -4364,7 +4761,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["MemberIn"];
+                "application/json": components["schemas"]["ServiceMemberIn"];
             };
         };
         responses: {
@@ -4421,7 +4818,9 @@ export interface operations {
     };
     remove_member_api_v1_service_entities__entity_id__members__member_id__delete: {
         parameters: {
-            query?: never;
+            query: {
+                by_user_id: string;
+            };
             header?: never;
             path: {
                 entity_id: string;
@@ -4461,7 +4860,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["MemberPatch"];
+                "application/json": components["schemas"]["ServiceMemberPatch"];
             };
         };
         responses: {
@@ -4611,7 +5010,7 @@ export interface operations {
             };
         };
     };
-    get_webhook_api_v1_service_webhook_get: {
+    list_invitations_api_v1_service_invitations_get: {
         parameters: {
             query?: never;
             header?: never;
@@ -4626,12 +5025,12 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WebhookOut"];
+                    "application/json": components["schemas"]["InviteOut"][];
                 };
             };
         };
     };
-    set_webhook_api_v1_service_webhook_put: {
+    create_invitation_api_v1_service_invitations_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -4640,17 +5039,17 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["WebhookIn"];
+                "application/json": components["schemas"]["InviteIn"];
             };
         };
         responses: {
             /** @description Successful Response */
-            200: {
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["WebhookOut"];
+                    "application/json": components["schemas"]["InviteOut"];
                 };
             };
             /** @description Validation Error */
@@ -4664,11 +5063,13 @@ export interface operations {
             };
         };
     };
-    clear_webhook_api_v1_service_webhook_delete: {
+    delete_invitation_api_v1_service_invitations__invite_id__delete: {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                invite_id: string;
+            };
             cookie?: never;
         };
         requestBody?: never;
@@ -4679,50 +5080,6 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
-            };
-        };
-    };
-    rotate_webhook_secret_api_v1_service_webhook_secret_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["WebhookOut"];
-                };
-            };
-        };
-    };
-    events_api_v1_service_events_get: {
-        parameters: {
-            query?: {
-                after?: string | null;
-                limit?: number;
-                type?: string | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EventOut"][];
-                };
             };
             /** @description Validation Error */
             422: {
@@ -5041,6 +5398,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    overview_api_v1_overview_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OverviewOut"];
+                };
             };
             /** @description Validation Error */
             422: {

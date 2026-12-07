@@ -5,7 +5,8 @@ condition: {"all"|"any": [{"attr": "time"|"weekday"|"ip", "op": "between"|"not_b
 Thiếu dữ liệu (không biết IP) -> điều kiện SAI: deny không áp, allow không thoả (= chặn)."""
 
 import ipaddress
-from datetime import datetime, time as dtime
+from datetime import datetime
+from datetime import time as dtime
 from zoneinfo import ZoneInfo
 
 from psycopg import Connection

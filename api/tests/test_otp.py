@@ -57,6 +57,20 @@ def test_resend_replaces_old_code(client, monkeypatch):
     assert post(client, "verify-email", email=email, code=new).status_code == 204
 
 
+def test_hour_cap_keeps_valid_code(client, monkeypatch):
+    """A5: chạm trần gửi lại thì không gửi mã mới, nhưng mã còn hạn vẫn dùng được (không bị vô hiệu)."""
+    from app.core.config import settings
+    monkeypatch.setattr(settings, "otp_resend_seconds", 0)
+    monkeypatch.setattr(settings, "otp_verify_max_per_hour", 2)
+    email, _ = signup(client, verify=False)  # mã 1
+    post(client, "resend-otp", email=email)  # mã 2, chạm trần
+    code = last_code(email)
+    n = len(MAILS)
+    assert post(client, "resend-otp", email=email).status_code == 204
+    assert len(MAILS) == n  # không gửi thêm
+    assert post(client, "verify-email", email=email, code=code).status_code == 204  # mã còn hạn vẫn đúng
+
+
 def test_forgot_and_reset_password(client):
     email, _ = signup(client)
     old = login(client, email)
@@ -83,7 +97,23 @@ def test_reset_with_wrong_code_or_unknown_email(client):
 
 
 def test_signup_rejects_mismatched_password_confirm(client):
-    base = {"app_code": "maox_core", "email": f"{uniq()}@x.vn", "password": "password123", "org": "Org"}
+    base = {"app_code": "maox_core", "email": f"{uniq()}@x.vn", "password": "password123", "org": "Org", "name": "Người Thử"}
     r = client.post("/api/v1/auth/signup", json={**base, "password_confirm": "password124"})
     assert r.status_code == 400 and r.json()["detail"]["code"] == "PASSWORD_MISMATCH", r.text
     assert client.post("/api/v1/auth/signup", json=base).status_code == 422  # thiếu trường nhập lại
+
+
+def test_check_reset_code_does_not_consume_and_wrong_code_counts(client):
+    email, _ = signup(client)
+    post(client, "forgot-password", email=email)
+    code = last_code(email)
+    bad = "000000" if code != "000000" else "111111"
+    assert post(client, "check-reset-code", email=email, code=bad).status_code == 400
+    assert post(client, "check-reset-code", email=f"{uniq()}@x.vn", code=bad).status_code == 400
+    assert post(client, "check-reset-code", email=email, code=code).status_code == 204
+    assert post(client, "check-reset-code", email=email, code=code).status_code == 204  # kiểm tra không tiêu mã
+    assert post(client, "reset-password", email=email, code=code, new_password="matkhau-moi-1").status_code == 204
+    assert post(client, "check-reset-code", email=email, code=code).status_code == 400  # đã dùng
+    # mã xác minh đăng ký không qua được bước kiểm mã đặt lại
+    email2, _ = signup(client, verify=False)
+    assert post(client, "check-reset-code", email=email2, code=last_code(email2)).status_code == 400

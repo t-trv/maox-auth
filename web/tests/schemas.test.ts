@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { createAppSchema } from '@/features/apps/schemas'
-import { signupSchema } from '@/features/auth/schemas'
+import { checkCodeSchema, resetSchema, signupSchema } from '@/features/auth/schemas'
 import { policySchema, typeSchema } from '@/features/rbac/schemas'
 import { parseForm } from '@/lib/utils'
 
@@ -11,9 +11,11 @@ describe('schemas', () => {
   })
 
   it('đăng ký: mật khẩu tối thiểu 8 ký tự', () => {
-    const base = { email: 'a@x.vn', name: '', org: 'Org' }
-    expect(() => parseForm(signupSchema, { ...base, password: '1234567' })).toThrow(/tối thiểu 8/)
-    expect(parseForm(signupSchema, { ...base, password: '12345678' }).org).toBe('Org')
+    const base = { email: 'a@x.vn', name: 'Người Thử', org: 'Org' }
+    expect(() => parseForm(signupSchema, { ...base, password: '1234567', password_confirm: '1234567' })).toThrow(/tối thiểu 8/)
+    expect(parseForm(signupSchema, { ...base, password: '12345678', password_confirm: '12345678' }).org).toBe('Org')
+    expect(() => parseForm(signupSchema, { ...base, password: '12345678', password_confirm: '87654321' })).toThrow(/không khớp/)
+    expect(() => parseForm(signupSchema, { ...base, name: ' ', password: '12345678', password_confirm: '12345678' })).toThrow(/họ và tên/)
   })
 
   it('loại tài nguyên: chuỗi cha và thuộc tính thành payload API', () => {
@@ -29,4 +31,11 @@ describe('schemas', () => {
     expect(parseForm(policySchema, { ...v, from: '', to: '', ips: '' }).condition).toBeNull()
     expect(() => parseForm(policySchema, { ...v, to: '' })).toThrow(/giờ/)
   })
+})
+
+describe('resetSchema', () => {
+  const base = { email: 'a@x.vn', code: '123456', new_password: 'matkhau-moi-1', new_password_confirm: 'matkhau-moi-1' }
+  it('chấp nhận khi hai mật khẩu giống nhau', () => expect(resetSchema.safeParse(base).success).toBe(true))
+  it('từ chối khi nhập lại không khớp', () => expect(resetSchema.safeParse({ ...base, new_password_confirm: 'khac-nhau-2' }).success).toBe(false))
+  it('từ chối mã không đủ 6 số', () => expect(checkCodeSchema.safeParse({ email: 'a@x.vn', code: '12' }).success).toBe(false))
 })

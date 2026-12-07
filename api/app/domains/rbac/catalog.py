@@ -36,9 +36,9 @@ def add_crud_perms(db: Connection, app_id, source: str, code: str, name: str) ->
                       WHERE r.app_id = %s AND r.code = ANY(%s) ON CONFLICT DO NOTHING""", (f"{code}:{action}", app_id, list(roles)))
 
 
-def add_role(db: Connection, app_id, source: str, code: str, name: str, description: str = "") -> dict:
-    return db.execute("INSERT INTO roles (app_id, source, code, name, description) VALUES (%s, %s, %s, %s, %s) RETURNING *",
-                      (app_id, source, code, name, description)).fetchone()
+def add_role(db: Connection, app_id, source: str, code: str, name: str, description: str = "", level: int = 0) -> dict:
+    return db.execute("INSERT INTO roles (app_id, source, code, name, description, level) VALUES (%s, %s, %s, %s, %s, %s) RETURNING *",
+                      (app_id, source, code, name, description, level)).fetchone()
 
 
 def set_role_perms(db: Connection, app_id, role_id, codes: list[str]) -> None:

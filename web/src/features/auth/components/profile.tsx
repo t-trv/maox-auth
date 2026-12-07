@@ -10,13 +10,13 @@ import { useLogout } from '../hooks/use-auth-actions'
 import { useCurrentUser } from '../hooks/use-current-user'
 import { PasswordDrawer } from './password-card'
 
-/** Trang "Thêm": thẻ tài khoản + các nhóm dòng (tổ chức, tài khoản). */
+/** Trang tài khoản (/me): thẻ tài khoản + các nhóm dòng (tổ chức, tài khoản: đổi mật khẩu, đăng xuất). */
 export function Profile() {
   const me = useCurrentUser()
   const logout = useLogout()
   const [changing, setChanging] = useState(false)
   const wait = queryGate(me)
-  const header = <PageHeader title="Thêm" />
+  const header = <PageHeader title="Tài khoản" />
   if (wait || !me.data) return <>{header}{wait}</>
   const name = displayName(me.data)
   const icon = (G: typeof KeyRound) => <Avatar icon={G} />
