@@ -17,11 +17,13 @@ const BASE = '/api'
  */
 export async function api<T = void>(method: HttpMethod, path: string, json?: unknown): Promise<T> {
   let res: Response
+  // Blob (vd file ảnh) gửi nguyên văn kèm kiểu của nó; còn lại gửi JSON
+  const raw = json instanceof Blob
   try {
     res = await fetch(`${BASE}${path}`, {
       method,
-      headers: json === undefined ? undefined : { 'Content-Type': 'application/json' },
-      body: json === undefined ? undefined : JSON.stringify(json),
+      headers: json === undefined ? undefined : { 'Content-Type': raw ? json.type : 'application/json' },
+      body: json === undefined ? undefined : raw ? json : JSON.stringify(json),
     })
   } catch {
     throw new ApiError(0, 'NETWORK', 'Không kết nối được máy chủ.')

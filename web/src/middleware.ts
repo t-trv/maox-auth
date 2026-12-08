@@ -8,4 +8,4 @@ export function middleware(req: NextRequest) {
   return NextResponse.redirect(new URL(LOGIN_PATH, req.url))
 }
 
-export const config = { matcher: ['/((?!api|_next/static|_next/image|manifest.webmanifest|pwa-icon|mail|.*\\.(?:png|svg|ico)$).*)'] }
+export const config = { matcher: ['/((?!api|_next/static|_next/image|manifest.webmanifest|pwa-icon|mail|media|.*\\.(?:png|svg|ico)$).*)'] }

@@ -2,7 +2,7 @@
 
 import { KeyRound, Layers, Shield } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
-import { Avatar, Card, Empty, List, ListRow, Pill, queryGate } from '@/components/ui'
+import { Avatar, Card, Empty, List, ListRow, Loading, Pill, StatsSkeleton, queryGateAs } from '@/components/ui'
 import { formatDateTime } from '@/lib'
 import type { Tone } from '@/types'
 import { useManifest, useManifestHistory } from '../hooks/use-manifest'
@@ -36,7 +36,7 @@ function History({ code }: { code: string }) {
 /** Manifest mới nhất app đã nộp: từng mục kèm kết quả (tạo mới / cập nhật / trùng nên bỏ qua), chỉ đọc. */
 export function ManifestTab({ code }: { code: string }) {
   const manifest = useManifest(code)
-  const wait = queryGate(manifest)
+  const wait = queryGateAs(<><StatsSkeleton /><Loading rows={3} /></>, manifest)
   if (wait || !manifest.data) return wait
   const { version, applied_at, body, result } = manifest.data
   if (!body || !result || version === null) return <Empty>Chưa nhận manifest nào. App khách gửi lên bằng PUT /service/manifest.</Empty>

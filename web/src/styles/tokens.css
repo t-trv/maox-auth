@@ -65,14 +65,13 @@
   --sidebar-w: 232px;
   --page-w: 1200px;
   --drawer-w: 420px;
-  --tabbar-h: 64px;        /* thanh điều hướng dưới (mobile) */
   --row-h: 56px;           /* chiều cao dòng danh sách (mobile) */
   --switch-w: 48px;
   --switch-h: 28px;
   --matrix-col: 96px;      /* cột vai trò trong bảng quyền (desktop) */
   --sheet-h: 90dvh;        /* chiều cao tối đa bottom sheet */
   --tap-min: 44px;         /* vùng chạm tối thiểu (mobile) */
-  --topbar-h: 56px;        /* thanh trên (mobile) */
+  --topbar-h: 56px;        /* header chung trên cùng */
   --wordmark-h: 24px;      /* tên thương hiệu */
   --art-auth: 112px;       /* linh vật ở màn đăng nhập */
   --art-spark: 28px;
@@ -99,7 +98,6 @@
   /* lớp xếp chồng */
   --z-header: 10;          /* đầu trang dính, nằm trên nội dung cuộn */
   --z-sidebar: 20;
-  --z-tabbar: 30;
   --z-dropdown: 46;
   --z-drawer: 50;
   --z-toast: 60;

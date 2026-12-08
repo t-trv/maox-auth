@@ -1,13 +1,18 @@
 """Đăng ký, đăng nhập, hồ sơ, đổi mật khẩu. Phiên và token ở sessions.py. Không commit: router commit."""
 
+import logging
+from uuid import uuid4
+
 from psycopg import Connection
 
-from ...core import ratelimit
+from ...core import ratelimit, storage
 from ...core.config import settings
 from ...core.exceptions import BadRequest, Forbidden, NotFound, Unauthorized
 from ..users import service as users
 from . import otp, sessions
 from .schemas import LoginIn, SignupIn
+
+log = logging.getLogger(__name__)
 
 
 def _too_many() -> ratelimit.TooMany:
@@ -89,7 +94,8 @@ def refresh(db: Connection, rt: str):
 
 def get_me(db: Connection, user_id) -> dict:
     u = db.execute(
-        """SELECT u.id, u.email, u.name, u.status, u.must_change_password, u.created_at, a.code AS app_code
+        """SELECT u.id, u.email, u.name, u.status, u.must_change_password, u.created_at, a.code AS app_code,
+                  '/media/' || u.avatar_key AS avatar_url
            FROM users u JOIN apps a ON a.id = u.app_id WHERE u.id = %s""", (user_id,)).fetchone()
     if u["app_code"] == settings.core_app_code:
         u["tenants"] = db.execute(
@@ -168,3 +174,33 @@ def reset_password(db: Connection, app_code: str, email: str, code: str, new: st
         _grant_on_verified(db, u)
     db.execute("UPDATE user_sessions SET revoked_at = now() WHERE user_id = %s AND revoked_at IS NULL", (u["id"],))
     return True
+
+
+def set_avatar(db: Connection, user_id, data: bytes) -> None:
+    """Lưu ảnh đại diện mới (khoá mới mỗi lần nên trình duyệt cache lâu được), rồi xoá ảnh cũ."""
+    if len(data) > settings.avatar_max_bytes:
+        raise BadRequest("AVATAR_TOO_LARGE", "Ảnh tối đa 1 MB")
+    kind = storage.sniff_image(data)
+    if not kind:
+        raise BadRequest("AVATAR_INVALID", "Chỉ nhận ảnh JPG, PNG hoặc WebP")
+    key = f"avatars/{user_id}/{uuid4().hex}{kind[1]}"
+    storage.put(key, data, kind[0])
+    old = db.execute("SELECT avatar_key FROM users WHERE id = %s", (user_id,)).fetchone()["avatar_key"]
+    db.execute("UPDATE users SET avatar_key = %s WHERE id = %s", (key, user_id))
+    _drop(old)
+
+
+def remove_avatar(db: Connection, user_id) -> None:
+    old = db.execute("SELECT avatar_key FROM users WHERE id = %s", (user_id,)).fetchone()["avatar_key"]
+    db.execute("UPDATE users SET avatar_key = NULL WHERE id = %s", (user_id,))
+    _drop(old)
+
+
+def _drop(key: str | None) -> None:
+    """Xoá ảnh cũ; lỗi thì chỉ ghi log (ảnh mồ côi không ảnh hưởng người dùng)."""
+    if not key:
+        return
+    try:
+        storage.remove(key)
+    except Exception:
+        log.warning("Không xoá được ảnh cũ %s", key, exc_info=True)

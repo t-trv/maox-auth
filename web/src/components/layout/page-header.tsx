@@ -1,15 +1,33 @@
-import { ChevronLeft } from 'lucide-react'
-import Link from 'next/link'
-import type { ReactNode } from 'react'
-import { ICON_STROKE } from '@/config'
+'use client'
 
-/** Đầu trang dính trên cùng: (nút quay lại) + tiêu đề + khe hành động. */
-export function PageHeader({ title, back, actions }: { title: string; back?: string; actions?: ReactNode }) {
+import { ChevronRight } from 'lucide-react'
+import type { ReactNode } from 'react'
+import { createPortal } from 'react-dom'
+import { ICON_STROKE } from '@/config'
+import { useHeaderSlot } from './app-shell'
+
+/**
+ * Tên trang. Mobile: chỉ hiện nhỏ trên header (kèm `actions`). Desktop: header là đường dẫn nhỏ (`title › sub`),
+ * còn tiêu đề lớn + `actions` nằm đầu nội dung. `h1` luôn ở nội dung (mobile ẩn bằng mắt, trình đọc màn hình vẫn đọc).
+ */
+export function PageHeader({ title, sub, actions }: { title: string; sub?: string; actions?: ReactNode }) {
+  const slot = useHeaderSlot()
   return (
-    <header className="page-head">
-      {back && <Link href={back} className="icon-btn" aria-label="Quay lại"><ChevronLeft size={22} strokeWidth={ICON_STROKE} /></Link>}
-      <h1>{title}</h1>
-      {actions && <div className="head-actions">{actions}</div>}
-    </header>
+    <>
+      {slot && createPortal(
+        <>
+          <div className="topbar-title">
+            <span>{title}</span>
+            {sub && <><ChevronRight size={16} strokeWidth={ICON_STROKE} aria-hidden /><span className="topbar-sub">{sub}</span></>}
+          </div>
+          {actions && <div className="head-actions">{actions}</div>}
+        </>,
+        slot,
+      )}
+      <div className="page-title">
+        <h1>{title}</h1>
+        {actions && <div className="head-actions">{actions}</div>}
+      </div>
+    </>
   )
 }

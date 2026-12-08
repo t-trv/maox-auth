@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, BackgroundTasks, Depends, Request
+from fastapi import APIRouter, BackgroundTasks, Body, Depends, Request
 from fastapi.security import HTTPAuthorizationCredentials
 
 from ...core import ratelimit
@@ -104,6 +104,20 @@ def logout(db: Db, cred: Cred, body: LogoutIn | None = None):
 @router.get("/me", response_model=MeOut)
 def me(claims: Claims, db: Db):
     return service.get_me(db, claims["sub"])
+
+
+@router.put("/me/avatar", response_model=MeOut)
+def set_avatar(claims: Claims, db: Db, data: Annotated[bytes, Body(media_type="image/*")]):
+    """Thân request là chính file ảnh (JPG/PNG/WebP, tối đa 1 MB); web nén về 256px trước khi gửi."""
+    service.set_avatar(db, claims["sub"], data)
+    db.commit()
+    return service.get_me(db, claims["sub"])
+
+
+@router.delete("/me/avatar", status_code=204)
+def remove_avatar(claims: Claims, db: Db):
+    service.remove_avatar(db, claims["sub"])
+    db.commit()
 
 
 @router.post("/me/password", status_code=204)

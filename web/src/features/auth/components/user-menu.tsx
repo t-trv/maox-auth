@@ -14,7 +14,7 @@ export function UserMenu() {
   const name = me ? displayName(me) : ''
   return (
     <Link href={ME_PATH} className={`side-user ${active ? 'active' : ''}`} aria-current={active ? 'page' : undefined} aria-label={`Tài khoản: ${name}`}>
-      <Avatar name={name} />
+      <Avatar name={name} src={me?.avatar_url} />
       <span className="row-text"><b>{name}</b><small>{me?.email ?? ''}</small></span>
     </Link>
   )

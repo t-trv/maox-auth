@@ -2,38 +2,43 @@
 
 import Link from 'next/link'
 import { useState } from 'react'
-import { Card, ColumnChart, queryGate } from '@/components/ui'
+import { Card, ChartSkeleton, ColumnChart, StatsSkeleton, queryGateAs } from '@/components/ui'
 import { usePermissions, useRoles } from '@/features/rbac'
 import { formatDateTime } from '@/lib'
 import { useAppStats } from '../hooks/use-apps'
 import type { AppDetail } from '../types'
 import { RANGES, dayLabel } from './apps-view'
 
+const ChartsSkeleton = () => <div className="dash-grid"><ChartSkeleton /><ChartSkeleton /></div>
+
+/** Khung chờ của cả tab (khi trang app còn đang tải thông tin app). */
+export const OverviewSkeleton = () => <><StatsSkeleton /><div className="dash-head" aria-hidden><div className="chips"><span className="chip">&nbsp;</span></div></div><ChartsSkeleton /></>
+
 export function OverviewTab({ code, app }: { code: string; app: AppDetail }) {
   const roles = useRoles(code)
   const perms = usePermissions(code)
   const [days, setDays] = useState<number>(30)
   const chart = useAppStats(code, days)
-  const wait = queryGate(roles, perms)
-  if (wait || !roles.data || !perms.data) return wait
   const daily = chart.data?.daily ?? []
   const sum = (k: 'logins' | 'entities') => daily.reduce((n, d) => n + d[k], 0)
   const stats = [
     ['users', 'Người dùng', app.users],
     ['resources', 'Tài nguyên', app.entities],
-    ['access', 'Vai trò', roles.data.length],
-    ['access', 'Quyền', perms.data.length],
+    ['access', 'Vai trò', roles.data?.length],
+    ['access', 'Quyền', perms.data?.length],
   ] as const
   return (
     <>
-      <div className="stats">
-        {stats.map(([tab, label, n]) => (
-          <Link key={tab} href={`/apps/${code}/${tab}`} className="stat">
-            {label}
-            <b>{n}</b>
-          </Link>
-        ))}
-      </div>
+      {queryGateAs(<StatsSkeleton />, roles, perms) ?? (
+        <div className="stats">
+          {stats.map(([tab, label, n]) => (
+            <Link key={label} href={`/apps/${code}/${tab}`} className="stat">
+              {label}
+              <b>{n}</b>
+            </Link>
+          ))}
+        </div>
+      )}
       <div className="dash-head">
         <div className="chips" role="group" aria-label="Khoảng thời gian">
           {RANGES.map((r) => (
@@ -41,7 +46,7 @@ export function OverviewTab({ code, app }: { code: string; app: AppDetail }) {
           ))}
         </div>
       </div>
-      {queryGate(chart) ?? (
+      {queryGateAs(<ChartsSkeleton />, chart) ?? (
         <div className="dash-grid">
           <ColumnChart title="Lượt đăng nhập mỗi ngày" sub={`${sum('logins')} lượt trong ${days} ngày`} unit=" lượt"
             points={daily.map((d) => ({ key: d.day, label: dayLabel(d.day), value: d.logins }))} />

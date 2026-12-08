@@ -29,6 +29,12 @@ class Settings:
     # Nhật ký thao tác cũ hơn số ngày này thì job nền xoá
     audit_retention_days = int(os.getenv("API_AUDIT_RETENTION_DAYS", "30"))
     policy_tz = os.getenv("API_POLICY_TZ", "Asia/Ho_Chi_Minh")
+    # Kho ảnh MinIO (ảnh đại diện). Web-core phục vụ ảnh ra ngoài ở /media/<key>.
+    minio_endpoint = os.getenv("API_MINIO_ENDPOINT", "localhost:9000")
+    minio_access_key = os.getenv("API_MINIO_ACCESS_KEY", "maoxminio")
+    minio_secret_key = os.getenv("API_MINIO_SECRET_KEY", "maoxminio-secret")
+    minio_bucket = os.getenv("API_MINIO_BUCKET", "maox-auth")
+    avatar_max_bytes = 1024 * 1024
 
 
 settings = Settings()

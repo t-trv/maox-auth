@@ -1,6 +1,6 @@
 'use client'
 
-import { useQuery } from '@tanstack/react-query'
+import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { useApiMutation } from '@/hooks'
 import { qk } from '@/lib'
 import * as api from '../api'
@@ -8,9 +8,9 @@ import type { ApiKeyInput, CreateAppInput, InviteInput, ManagerInput } from '../
 import type { AppSignupPatch } from '../types'
 
 export const useApps = () => useQuery({ queryKey: qk.apps, queryFn: api.listApps })
-export const useOverview = (days: number) => useQuery({ queryKey: qk.overview(days), queryFn: () => api.getOverview(days) })
+export const useOverview = (days: number) => useQuery({ queryKey: qk.overview(days), queryFn: () => api.getOverview(days), placeholderData: keepPreviousData })
 export const useApp = (code: string) => useQuery({ queryKey: qk.app(code), queryFn: () => api.getApp(code) })
-export const useAppStats = (code: string, days: number) => useQuery({ queryKey: [...qk.appData(code, 'stats'), days], queryFn: () => api.getAppStats(code, days) })
+export const useAppStats = (code: string, days: number) => useQuery({ queryKey: [...qk.appData(code, 'stats'), days], queryFn: () => api.getAppStats(code, days), placeholderData: keepPreviousData })
 export const useApiKeys = (code: string) => useQuery({ queryKey: qk.appData(code, 'keys'), queryFn: () => api.listKeys(code) })
 
 export const useCreateApp = () => useApiMutation((v: CreateAppInput) => api.createApp(v), [qk.apps])

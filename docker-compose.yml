@@ -1,6 +1,6 @@
 # Cấu hình dùng chung cho local và prod. Không publish cổng nào ra host.
 # Mọi giá trị đổi theo môi trường nằm trong MỘT file .env ở gốc repo (mẫu: .env.example), đọc ở đây rồi truyền vào container.
-# Chuẩn tên: POSTGRES_* (CSDL), API_* (api), WEB_* (web-core). Tên trong .env = tên container đọc.
+# Chuẩn tên: POSTGRES_* (CSDL), MINIO_* (kho ảnh), API_* (api), WEB_* (web-core). Tên trong .env = tên container đọc.
 # Chọn chế độ bằng COMPOSE_FILE trong .env: local = docker-compose.yml:docker-compose.local.yml (mở cổng), prod = docker-compose.yml:docker-compose.prod.yml.
 services:
   postgres:
@@ -17,6 +17,18 @@ services:
       test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
       interval: 3s
       retries: 20
+
+  # Kho ảnh (ảnh đại diện). Bucket đọc công khai trong mạng nội bộ; trình duyệt lấy ảnh qua web-core (/media/...), không mở cổng.
+  minio:
+    image: cgr.dev/chainguard/minio:latest
+    container_name: maox_auth_minio
+    restart: unless-stopped
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: ${MINIO_ROOT_USER:-maoxminio}
+      MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASSWORD:-maoxminio-secret}
+    volumes:
+      - miniodata:/data
 
   api:
     build: ./api
@@ -42,6 +54,10 @@ services:
       API_LOGIN_MAX_FAIL_PER_HOUR: ${API_LOGIN_MAX_FAIL_PER_HOUR:-5}
       API_IP_MAX_PER_HOUR: ${API_IP_MAX_PER_HOUR:-10}
       API_AUDIT_RETENTION_DAYS: ${API_AUDIT_RETENTION_DAYS:-30}
+      API_MINIO_ENDPOINT: minio:9000
+      API_MINIO_ACCESS_KEY: ${MINIO_ROOT_USER:-maoxminio}
+      API_MINIO_SECRET_KEY: ${MINIO_ROOT_PASSWORD:-maoxminio-secret}
+      API_MINIO_BUCKET: ${API_MINIO_BUCKET:-maox-auth}
     volumes:
       - keys:/keys
     # maox-internal: mạng nội bộ cho các dịch vụ cùng máy gọi API (không publish ra host)
@@ -49,6 +65,8 @@ services:
     depends_on:
       postgres:
         condition: service_healthy
+      minio:
+        condition: service_started  # bucket tạo lúc upload đầu tiên, MinIO chậm khởi động không chặn đăng nhập
 
   web-core:
     build:
@@ -62,7 +80,8 @@ services:
       WEB_API_URL: ${WEB_API_URL:-http://api:8010}
       WEB_SESSION_NAME: ${WEB_SESSION_NAME:-maox_core}
       WEB_COOKIE_SECURE: ${WEB_COOKIE_SECURE:-0}
-    depends_on: [api]
+      WEB_MEDIA_URL: http://minio:9000/${API_MINIO_BUCKET:-maox-auth}
+    depends_on: [api, minio]
 
 networks:
   maox-internal:
@@ -71,3 +90,4 @@ networks:
 volumes:
   pgdata:
   keys:
+  miniodata:

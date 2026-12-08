@@ -77,4 +77,5 @@ class MeOut(Out):
     must_change_password: bool
     created_at: datetime
     app_code: str
+    avatar_url: str | None = None  # /media/... trên web-core; None = chưa có ảnh
     tenants: list[TenantBrief] | None = None  # chỉ tài khoản Core

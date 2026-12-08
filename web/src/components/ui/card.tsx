@@ -11,6 +11,9 @@ export const Empty = ({ children }: { children: ReactNode }) => <p className="em
 export const Pill = ({ tone = 'gray', children }: { tone?: Tone; children: ReactNode }) => <span className={`pill ${tone === 'gray' ? '' : tone}`}>{children}</span>
 
 /** Vòng tròn đầu dòng: chữ viết tắt của `name`, hoặc `icon` nếu có. */
-export const Avatar = ({ name = '', icon: Glyph }: { name?: string; icon?: LucideIcon }) => (
-  <span className="avatar" aria-hidden>{Glyph ? <Glyph size={20} strokeWidth={ICON_STROKE} /> : initials(name)}</span>
+/** Ô đại diện: ảnh (`src`) nếu có, không thì icon hoặc chữ cái đầu của tên. */
+export const Avatar = ({ name = '', icon: Glyph, src, className = '' }: { name?: string; icon?: LucideIcon; src?: string | null; className?: string }) => (
+  <span className={`avatar ${className}`} aria-hidden>
+    {src ? <img src={src} alt="" width={256} height={256} /> : Glyph ? <Glyph size={20} strokeWidth={ICON_STROKE} /> : initials(name)}
+  </span>
 )

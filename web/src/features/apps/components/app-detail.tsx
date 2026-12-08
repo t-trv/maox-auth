@@ -2,8 +2,8 @@
 
 import type { ReactNode } from 'react'
 import { PageHeader } from '@/components'
-import { Empty, PanelSection, Pill, queryGate } from '@/components/ui'
-import { APP_LIST_PATH, type AppTab } from '@/config'
+import { Empty, Loading, PanelSection, Pill, queryGateAs } from '@/components/ui'
+import { APP_TABS, type AppTab } from '@/config'
 import { TreeTab } from '@/features/entities'
 import { AuditTab } from '@/features/events'
 import { ManifestTab } from '@/features/manifest'
@@ -14,7 +14,7 @@ import { useApp } from '../hooks/use-apps'
 import type { AppDetail as AppDetailData } from '../types'
 import { AppTabs } from './app-tabs'
 import { IntegrationTab } from './integration-tab'
-import { OverviewTab } from './overview-tab'
+import { OverviewSkeleton, OverviewTab } from './overview-tab'
 import { SignupTab } from './signup-tab'
 
 type TabProps = { code: string; app: AppDetailData; q?: string }
@@ -40,15 +40,16 @@ const TAB_VIEW: Record<AppTab, (p: TabProps) => ReactNode> = {
 
 export function AppDetailView({ code, tab, q }: { code: string; tab: AppTab; q?: string }) {
   const app = useApp(code)
-  if (app.error instanceof ApiError && app.error.status === 404) return <><PageHeader title="Không tìm thấy" back={APP_LIST_PATH} /><Empty>Không tìm thấy ứng dụng “{code}”.</Empty></>
-  const wait = queryGate(app)
-  if (wait || !app.data) return <><PageHeader title={code} back={APP_LIST_PATH} />{wait}</>
+  const tabLabel = APP_TABS.find(([t]) => t === tab)?.[1]
+  if (app.error instanceof ApiError && app.error.status === 404) return <><PageHeader title="Không tìm thấy" /><Empty>Không tìm thấy ứng dụng “{code}”.</Empty></>
+  const wait = queryGateAs(tab === 'overview' ? <OverviewSkeleton /> : <Loading />, app)
+  if (wait || !app.data) return <><PageHeader title={code} sub={tabLabel} /><div className="apptabs"><AppTabs code={code} active={tab} /></div>{wait}</>
   const Main = TAB_VIEW[tab]
   const props = { code, app: app.data, q }
   const active = app.data.status === 'active'
   return (
     <>
-      <PageHeader title={app.data.name} back={APP_LIST_PATH} actions={<Pill tone={active ? 'green' : 'amber'}>{active ? 'Hoạt động' : 'Tạm dừng'}</Pill>} />
+      <PageHeader title={app.data.name} sub={tabLabel} actions={<Pill tone={active ? 'green' : 'amber'}>{active ? 'Hoạt động' : 'Tạm dừng'}</Pill>} />
       <div className="apptabs"><AppTabs code={code} active={tab} /></div>
       <Main {...props} />
     </>
