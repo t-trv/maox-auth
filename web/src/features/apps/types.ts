@@ -2,6 +2,7 @@ import type { Schemas } from '@/types'
 
 export type AppRow = Schemas['AppOut']
 export type Overview = Schemas['OverviewOut']
+export type AppStats = Schemas['AppStatsOut']
 export type AppDetail = AppRow
 export type SignupMode = 'public' | 'invite' | 'closed'
 export type AppSignupPatch = { signup_mode?: SignupMode; default_role?: string | null }

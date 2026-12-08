@@ -76,6 +76,17 @@ class OverviewOut(Out):
     daily: list[OverviewDayOut]
 
 
+class AppStatsDayOut(Out):
+    day: date
+    logins: int
+    entities: int
+
+
+class AppStatsOut(Out):
+    days: int
+    daily: list[AppStatsDayOut]
+
+
 class AppPublicOut(Out):
     code: str
     name: str

@@ -8,7 +8,7 @@ from ..invitations import service as invites
 from ..invitations.schemas import InviteIn, InviteOut
 from . import service
 from .deps import Actor, ConfigApp, Core, DeleteApp, ShareApp, ViewApp
-from .schemas import AppIn, AppOut, AppPatch, AppPublicOut, KeyCreatedOut, KeyIn, KeyOut, ManagerIn, ManagerOut, OverviewOut
+from .schemas import AppIn, AppOut, AppPatch, AppPublicOut, AppStatsOut, KeyCreatedOut, KeyIn, KeyOut, ManagerIn, ManagerOut, OverviewOut
 
 router = APIRouter(prefix="/api/v1/apps")
 overview_router = APIRouter(prefix="/api/v1/overview")  # đường dẫn riêng: /apps/overview sẽ trùng với app có mã "overview"
@@ -43,6 +43,12 @@ def get_app(app: ViewApp, actor: Actor, db: Db):
     return {**service.app_detail(db, app["id"]),
             "can_share": engine.check(db, actor, "app:share", app["core_entity_id"]),
             "can_delete": engine.check(db, actor, "app:delete", app["core_entity_id"])}
+
+
+@router.get("/{code}/stats", response_model=AppStatsOut)
+def app_stats(app: ViewApp, db: Db, days: int = Query(30, ge=7, le=90)):
+    """Tab Tổng quan của app: lượt đăng nhập và tài nguyên tạo mới theo ngày."""
+    return service.app_stats(db, app["id"], days)
 
 
 @router.patch("/{code}", response_model=AppOut)

@@ -1,16 +1,23 @@
 'use client'
 
 import Link from 'next/link'
-import { Card, queryGate } from '@/components/ui'
+import { useState } from 'react'
+import { Card, ColumnChart, queryGate } from '@/components/ui'
 import { usePermissions, useRoles } from '@/features/rbac'
 import { formatDateTime } from '@/lib'
+import { useAppStats } from '../hooks/use-apps'
 import type { AppDetail } from '../types'
+import { RANGES, dayLabel } from './apps-view'
 
 export function OverviewTab({ code, app }: { code: string; app: AppDetail }) {
   const roles = useRoles(code)
   const perms = usePermissions(code)
+  const [days, setDays] = useState<number>(30)
+  const chart = useAppStats(code, days)
   const wait = queryGate(roles, perms)
   if (wait || !roles.data || !perms.data) return wait
+  const daily = chart.data?.daily ?? []
+  const sum = (k: 'logins' | 'entities') => daily.reduce((n, d) => n + d[k], 0)
   const stats = [
     ['users', 'Người dùng', app.users],
     ['resources', 'Tài nguyên', app.entities],
@@ -27,6 +34,21 @@ export function OverviewTab({ code, app }: { code: string; app: AppDetail }) {
           </Link>
         ))}
       </div>
+      <div className="dash-head">
+        <div className="chips" role="group" aria-label="Khoảng thời gian">
+          {RANGES.map((r) => (
+            <button key={r} type="button" className={`chip ${r === days ? 'active' : ''}`} aria-pressed={r === days} onClick={() => setDays(r)}>{r} ngày</button>
+          ))}
+        </div>
+      </div>
+      {queryGate(chart) ?? (
+        <div className="dash-grid">
+          <ColumnChart title="Lượt đăng nhập mỗi ngày" sub={`${sum('logins')} lượt trong ${days} ngày`} unit=" lượt"
+            points={daily.map((d) => ({ key: d.day, label: dayLabel(d.day), value: d.logins }))} />
+          <ColumnChart title="Tài nguyên tạo mới mỗi ngày" sub={`${sum('entities')} tài nguyên trong ${days} ngày`} unit=" tài nguyên"
+            points={daily.map((d) => ({ key: d.day, label: dayLabel(d.day), value: d.entities }))} />
+        </div>
+      )}
       <Card>
         <dl className="kv">
           <dt>Mã ứng dụng</dt><dd>{app.code}</dd>

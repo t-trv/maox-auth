@@ -48,7 +48,6 @@ button { padding: 0; background: none; border: 0; cursor: pointer; text-align: i
 .side-user.active { background: var(--soft); }
 @media (hover: hover) { .side-user:hover { background: var(--soft); } }
 /* Danh sách app ở trang Tổng quan chỉ cho mobile; desktop đã có ở sidebar */
-@media (min-width: 1024px) { .only-mobile { display: none; } }
 .side-user .row-text { flex: 1; }
 .side-user .row-text b, .side-user .row-text small { display: block; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 

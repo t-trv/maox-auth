@@ -4,23 +4,21 @@ import { Plus } from 'lucide-react'
 import Link from 'next/link'
 import { useState } from 'react'
 import { PageHeader } from '@/components'
-import { AddButton, Avatar, BarList, ColumnChart, Empty, List, ListRow, Pill, UrlSearch, queryGate } from '@/components/ui'
+import { AddButton, BarList, ColumnChart, Empty, queryGate } from '@/components/ui'
 import { NEW_APP_HREF } from '@/config'
 import { useOverview } from '../hooks/use-apps'
 import { CreateAppDrawer } from './create-app-drawer'
 
-const RANGES = [7, 30, 90] as const
+export const RANGES = [7, 30, 90] as const
 /** '2026-12-06' -> '06/12' (ngày đã tính theo giờ Việt Nam ở API). */
-const dayLabel = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
+export const dayLabel = (d: string) => `${d.slice(8, 10)}/${d.slice(5, 7)}`
 
 /** Trang chủ Web Core: số liệu gộp các app mình quản lý, đồ thị theo ngày, danh sách app. */
-export function AppsView({ creating, q }: { creating: boolean; q: string }) {
+export function AppsView({ creating }: { creating: boolean }) {
   const [days, setDays] = useState<number>(30)
   const data = useOverview(days)
   const wait = queryGate(data)
   const o = data.data
-  const needle = q.trim().toLowerCase()
-  const shown = (o?.by_app ?? []).filter((a) => (a.name + a.code).toLowerCase().includes(needle))
   const sum = (k: 'signups' | 'logins') => (o?.daily ?? []).reduce((n, d) => n + d[k], 0)
   return (
     <>
@@ -53,20 +51,6 @@ export function AppsView({ creating, q }: { creating: boolean; q: string }) {
             <BarList title={`Người dùng mới theo ứng dụng`} sub={`Trong ${days} ngày`}
               rows={[...o.by_app].sort((a, b) => b.new_users - a.new_users).map((a) => ({ key: a.code, label: a.name, value: a.new_users, href: `/apps/${a.code}/users` }))} />
           </div>
-          {/* Mobile không có sidebar nên vẫn cần danh sách app ở đây; desktop ẩn đi */}
-          <section className="only-mobile stack">
-            <div className="section-head"><h2>Ứng dụng</h2></div>
-            <div className="toolbar"><UrlSearch placeholder="Tìm ứng dụng" /></div>
-            {shown.length === 0 ? <Empty>Không có ứng dụng nào khớp “{q}”.</Empty> : (
-              <List grid>
-                {shown.map((a) => (
-                  <ListRow key={a.code} href={`/apps/${a.code}/overview`} leading={<Avatar name={a.name} />} title={a.name}
-                    sub={`${a.code} · ${a.users} người dùng · ${a.active_users} hoạt động 7 ngày · ${a.entities} tài nguyên`}
-                    meta={a.status !== 'active' && <Pill tone="amber">Tạm dừng</Pill>} />
-                ))}
-              </List>
-            )}
-          </section>
         </>
       ))}
       {creating && <CreateAppDrawer />}

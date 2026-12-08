@@ -178,3 +178,16 @@ def overview(db: Connection, user_id, days: int = 30) -> dict:
     total = {k: sum(a[k] for a in by_app) for k in ("users", "locked", "new_users", "active_users", "entities")}
     return {"days": days, "apps": len(by_app), "paused_apps": sum(a["status"] != "active" for a in by_app),
             **total, "by_app": by_app, "daily": daily}
+
+
+def app_stats(db: Connection, app_id, days: int = 30) -> dict:
+    """Số liệu theo ngày của một app (giờ địa phương): lượt đăng nhập (mỗi lần tạo một phiên) và tài nguyên được tạo."""
+    daily = db.execute("""
+        WITH d AS (SELECT generate_series((now() AT TIME ZONE %(tz)s)::date - (%(days)s - 1), (now() AT TIME ZONE %(tz)s)::date, '1 day')::date AS day)
+        SELECT d.day,
+               (SELECT count(*) FROM user_sessions s JOIN users u ON u.id = s.user_id WHERE u.app_id = %(app)s
+                  AND (s.created_at AT TIME ZONE %(tz)s)::date = d.day)::int AS logins,
+               (SELECT count(*) FROM entities x WHERE x.app_id = %(app)s
+                  AND (x.created_at AT TIME ZONE %(tz)s)::date = d.day)::int AS entities
+        FROM d ORDER BY d.day""", {"app": app_id, "days": days, "tz": settings.policy_tz}).fetchall()
+    return {"days": days, "daily": daily}

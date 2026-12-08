@@ -9,11 +9,14 @@ export function BottomTabs() {
   const path = usePathname()
   return (
     <nav className="tabbar" aria-label="Điều hướng chính">
-      {MOBILE_NAV.map(({ to, label, icon: Glyph }) => (
-        <Link key={to} href={to} className={`tab-link ${isNavActive(path, to) ? 'active' : ''}`} aria-current={isNavActive(path, to) ? 'page' : undefined}>
-          <Glyph size={22} strokeWidth={ICON_STROKE} aria-hidden /><span>{label}</span>
-        </Link>
-      ))}
+      {MOBILE_NAV.map(({ to, label, icon: Glyph, active }) => {
+        const on = active ? active(path) : isNavActive(path, to)
+        return (
+          <Link key={to} href={to} className={`tab-link ${on ? 'active' : ''}`} aria-current={on ? 'page' : undefined}>
+            <Glyph size={22} strokeWidth={ICON_STROKE} aria-hidden /><span>{label}</span>
+          </Link>
+        )
+      })}
     </nav>
   )
 }

@@ -8,6 +8,8 @@ export interface NavItem {
   to: string
   label: string
   icon: LucideIcon
+  /** Mặc định: đúng `to` hoặc trang con của nó. */
+  active?: (path: string) => boolean
 }
 
 export type Tone = 'gray' | 'green' | 'amber' | 'red'

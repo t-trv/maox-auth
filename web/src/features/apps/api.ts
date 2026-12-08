@@ -1,10 +1,11 @@
 import { api } from '@/lib'
 import type { ApiKeyInput, CreateAppInput, InviteInput, ManagerInput } from './schemas'
-import type { ApiKey, ApiKeyCreated, AppDetail, AppRow, AppSignupPatch, Invitation, Manager, Overview } from './types'
+import type { ApiKey, ApiKeyCreated, AppDetail, AppRow, AppSignupPatch, AppStats, Invitation, Manager, Overview } from './types'
 
 export const listApps = () => api<AppRow[]>('GET', '/apps')
 export const getOverview = (days: number) => api<Overview>('GET', `/overview?days=${days}`)
 export const getApp = (code: string) => api<AppDetail>('GET', `/apps/${code}`)
+export const getAppStats = (code: string, days: number) => api<AppStats>('GET', `/apps/${code}/stats?days=${days}`)
 export const createApp = (body: CreateAppInput) => api('POST', '/apps', body)
 export const patchApp = (code: string, body: { status?: 'active' | 'paused' }) => api('PATCH', `/apps/${code}`, body)
 export const patchSignup = (code: string, body: AppSignupPatch) => api('PATCH', `/apps/${code}`, body)

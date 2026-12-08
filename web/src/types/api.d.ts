@@ -260,6 +260,26 @@ export interface paths {
         patch: operations["update_app_api_v1_apps__code__patch"];
         trace?: never;
     };
+    "/api/v1/apps/{code}/stats": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * App Stats
+         * @description Tab Tổng quan của app: lượt đăng nhập và tài nguyên tạo mới theo ngày.
+         */
+        get: operations["app_stats_api_v1_apps__code__stats_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/v1/apps/{code}/managers": {
         parameters: {
             query?: never;
@@ -1416,6 +1436,25 @@ export interface components {
             role_code?: string | null;
             /** Expires At */
             expires_at?: string | null;
+        };
+        /** AppStatsDayOut */
+        AppStatsDayOut: {
+            /**
+             * Day
+             * Format: date
+             */
+            day: string;
+            /** Logins */
+            logins: number;
+            /** Entities */
+            entities: number;
+        };
+        /** AppStatsOut */
+        AppStatsOut: {
+            /** Days */
+            days: number;
+            /** Daily */
+            daily: components["schemas"]["AppStatsDayOut"][];
         };
         /** AttrField */
         AttrField: {
@@ -3113,6 +3152,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AppOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    app_stats_api_v1_apps__code__stats_get: {
+        parameters: {
+            query?: {
+                days?: number;
+            };
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AppStatsOut"];
                 };
             };
             /** @description Validation Error */
